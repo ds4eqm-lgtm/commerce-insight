@@ -10,8 +10,8 @@ if(!PL_IOS)document.write('<link rel="manifest" href="manifest.json">')</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="referrer" content="no-referrer">
-<link rel="icon" href="icon-192.png?v=030">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=030">
+<link rel="icon" href="icon-192.png?v=045">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=045">
 <meta name="apple-mobile-web-app-title" content="팔레트">
 <meta name="robots" content="noindex">
 <title>야적장 팔레트 배치도</title>
@@ -108,7 +108,7 @@ label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
 <header>
   <div id="upd"><span id="updT"></span><br><button class="btn green" id="updGo" type="button">업데이트</button><button class="btn gray" id="updNo" type="button">나중에</button></div>
   <div id="rep"><span id="repT"></span><br><button class="btn green" id="repGo" type="button">바꾸기</button><button class="btn gray" id="repNo" type="button">그대로</button></div>
-  <h1><img src="icon-192.png?v=030" alt="" width="26" height="26" style="border-radius:6px">야적장 LVT 배치도 <small id="ver"></small><button class="btn" id="bInst" type="button" style="display:none">📲 바탕화면에 바로가기</button></h1>
+  <h1><img src="icon-192.png?v=045" alt="" width="26" height="26" style="border-radius:6px">야적장 LVT 배치도 <small id="ver"></small><button class="btn" id="bInst" type="button" style="display:none">📲 바탕화면에 바로가기</button></h1>
   <div id="bar">불러오는 중</div>
   <div class="tools">
     <input id="q" inputmode="numeric" placeholder="팔레트 번호 찾기" autocomplete="off">
@@ -120,8 +120,8 @@ label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
 <div id="toast"></div>
 <script>
 'use strict';
-const VER='0.44';
-const ICON_V='030';
+const VER='0.45';
+const ICON_V='045';
 const STANDALONE=(()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}})();
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 
@@ -556,14 +556,14 @@ const AND_CHROME=u=>'intent://'+u.replace(/^https:\/\//,'')+'#Intent;scheme=http
 /* 설치 창이 없는 브라우저: 바로가기 파일을 바로 내려받는다 (ver 0.23) */
 /* 설치 창이 없을 때: 바탕화면에 바로가기 파일을 만든다 (ver 0.26)
    크롬·엣지는 .url 파일 받기를 막아(…download 로 남음) 여는 파일(.html)로 만들고, 저장 창은 바탕화면에서 열리게 한다 */
-function launcherHtml(u){return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>야적장 팔레트 배치도</title><meta http-equiv="refresh" content="0;url='+esc(u)+'"><link rel="icon" href="'+OFFICIAL+'icon-192.png?v=030"></head><body><script>location.replace('+JSON.stringify(u)+')<\/script><a href="'+esc(u)+'">야적장 팔레트 배치도 열기</a></body></html>\n'}
+function launcherHtml(u){return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>야적장 팔레트 배치도</title><meta http-equiv="refresh" content="0;url='+esc(u)+'"><link rel="icon" href="'+OFFICIAL+'icon-192.png?v=045"></head><body><script>location.replace('+JSON.stringify(u)+')<\/script><a href="'+esc(u)+'">야적장 팔레트 배치도 열기</a></body></html>\n'}
 function shortcutFile(noPicker){const ua=navigator.userAgent,u=liveUrl(),name='야적장 팔레트 배치도';let body,ext,desc;
   const chromium=/Chrome\/|Chromium|Edg\//.test(ua)&&!/Firefox/.test(ua);
   if(/Macintosh|Mac OS X/.test(ua)){ext='.webloc';body='<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>URL</key><string>'+esc(u)+'</string></dict></plist>\n';desc='바로가기'}
   else if(/Linux|X11/.test(ua)&&!/Windows/.test(ua)){ext='.desktop';body='[Desktop Entry]\nType=Link\nName='+name+'\nURL='+u+'\nIcon=web-browser\n';desc='바로가기'}
   else if(WINPC){iconMaker();return '.bat'}
   else if(chromium){toast('바탕화면 팔레트 아이콘은 브라우저가 다음에 열 때 새 그림으로 바꿉니다',6000);return ''}
-  else{ext='.url';body='[InternetShortcut]\r\nURL='+u+'\r\nIconFile='+OFFICIAL+'favicon.ico?v=030\r\nIconIndex=0\r\n';desc='바로가기'}
+  else{ext='.url';body='[InternetShortcut]\r\nURL='+u+'\r\nIconFile='+OFFICIAL+'favicon.ico?v=045\r\nIconIndex=0\r\n';desc='바로가기'}
   const blob=new Blob([body],{type:ext==='.html'?'text/html':'application/octet-stream'});
   const plain=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name+ext;document.body.appendChild(a);a.click();
     setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove()}catch(e){}},2000);toast('바로가기 파일을 받았습니다. 바탕화면으로 옮기면 팔레트 바로가기가 됩니다',7000)};
@@ -576,7 +576,7 @@ function shortcutFile(noPicker){const ua=navigator.userAgent,u=liveUrl(),name='�
 /* 아이폰·아이패드: 홈 화면 아이콘 설정 파일(.mobileconfig)을 받는다 (ver 0.24) */
 function uuid4(){return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==='x'?r:(r&3|8)).toString(16).toUpperCase()})}
 function iosProfile(){const u=iosUrl(),name='야적장 팔레트 배치도';
-  return fetch((LIVE?'':OFFICIAL)+'apple-touch-icon.png?v=030').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(buf=>{
+  return fetch((LIVE?'':OFFICIAL)+'apple-touch-icon.png?v=045').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null).then(buf=>{
     const icon=buf?'<key>Icon</key><data>'+b64e(new Uint8Array(buf))+'</data>':'';
     const x='<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict>'+
       '<key>PayloadContent</key><array><dict>'+
@@ -664,9 +664,9 @@ function iconMakerPs(u){const pref=/Edg\//.test(UA0)?'edge':/Whale\//.test(UA0)?
 "$url="+psq(u),"$name="+psq('야적장 팔레트 배치도'),"$pref="+psq(pref),
 "$h=Join-Path $env:LOCALAPPDATA 'PalletYard'; New-Item -ItemType Directory -Force $h | Out-Null",
 "Get-ChildItem $h -Filter 'pallet*.ico' | Remove-Item -Force",
-"$ico=Join-Path $h 'pallet_030.ico'",
+"$ico=Join-Path $h 'pallet_045.ico'",
 "try{[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12}catch{}",
-"Invoke-WebRequest -UseBasicParsing "+psq(OFFICIAL+'favicon.ico?v=030')+" -OutFile $ico",
+"Invoke-WebRequest -UseBasicParsing "+psq(OFFICIAL+'favicon.ico?v=045')+" -OutFile $ico",
 "$pf=$env:ProgramFiles; $px=${env:ProgramFiles(x86)}; $la=$env:LOCALAPPDATA",
 "$c=@{chrome=@(\"$pf\\Google\\Chrome\\Application\\chrome.exe\",\"$px\\Google\\Chrome\\Application\\chrome.exe\",\"$la\\Google\\Chrome\\Application\\chrome.exe\");edge=@(\"$px\\Microsoft\\Edge\\Application\\msedge.exe\",\"$pf\\Microsoft\\Edge\\Application\\msedge.exe\");whale=@(\"$pf\\Naver\\Naver Whale\\Application\\whale.exe\",\"$px\\Naver\\Naver Whale\\Application\\whale.exe\",\"$la\\Naver\\Naver Whale\\Application\\whale.exe\")}",
 "$exe=$null; foreach($k in @($pref,'chrome','edge','whale')){ foreach($e in $c[$k]){ if(-not $exe -and (Test-Path $e)){$exe=$e} } }",
