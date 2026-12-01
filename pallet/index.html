@@ -20,7 +20,9 @@ if(!PL_IOS)document.write('<link rel="manifest" href="manifest.json">')</script>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:16px}
 header{position:sticky;top:0;z-index:5;background:var(--blue);color:#fff;padding:8px 12px 8px}
-header h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px}
+header h1{font-size:18px;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;row-gap:6px}
+.h1t{white-space:nowrap}
+#updUb{display:none;height:8px;background:rgba(0,0,0,.15);border-radius:4px;margin-top:6px;overflow:hidden}#updUb i{display:block;height:100%;width:0;background:#1e7d3a;transition:width .15s}
 header h1 small{font-weight:400;font-size:12px;opacity:.75;margin-left:auto}
 #bar{font-size:12px;margin-top:4px;padding:3px 8px;border-radius:6px;background:#555;display:inline-block}
 #bar.ok{background:#1b6e3c}#bar.err{background:#a0521b}
@@ -106,9 +108,9 @@ label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
 </style></head>
 <body>
 <header>
-  <div id="upd"><span id="updT"></span><br><button class="btn green" id="updGo" type="button">업데이트</button><button class="btn gray" id="updNo" type="button">나중에</button></div>
+  <div id="upd"><span id="updT"></span><br><button class="btn green" id="updGo" type="button">업데이트</button><button class="btn gray" id="updNo" type="button">나중에</button><div id="updUb"><i id="updB"></i></div></div>
   <div id="rep"><span id="repT"></span><br><button class="btn green" id="repGo" type="button">바꾸기</button><button class="btn gray" id="repNo" type="button">그대로</button></div>
-  <h1><img src="icon-192.png?v=045" alt="" width="26" height="26" style="border-radius:6px">야적장 LVT 배치도 <small id="ver"></small><button class="btn" id="bInst" type="button" style="display:none">📲 바탕화면에 바로가기</button></h1>
+  <h1><img src="icon-192.png?v=045" alt="" width="26" height="26" style="border-radius:6px"><span class="h1t">야적장 LVT 배치도</span> <small id="ver"></small><button class="btn" id="bUpdNow" type="button" title="지금 바로 새 판이 있는지 보고, 있으면 받아서 바꿉니다 (기록은 그대로)" style="background:transparent;color:#ffe38a;border:1px solid #ffd54a;padding:5px 10px;font-size:14px;white-space:nowrap;margin-left:auto">⟳ 업데이트</button><button class="btn" id="bInst" type="button" style="display:none">📲 바탕화면에 바로가기</button></h1>
   <div id="bar">불러오는 중</div>
   <div class="tools">
     <input id="q" inputmode="numeric" placeholder="팔레트 번호 찾기" autocomplete="off">
@@ -120,7 +122,7 @@ label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
 <div id="toast"></div>
 <script>
 'use strict';
-const VER='0.45';
+const VER='0.47';
 const ICON_V='045';
 const STANDALONE=(()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}})();
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
@@ -711,6 +713,23 @@ $('#updGo').onclick=()=>{$('#updT').textContent='새 버전으로 바꾸는 중�
    .then(go,go);setTimeout(go,6000)};
 checkUpd(true);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});
+/* ver 0.46: 맨 위 [⟳ 업데이트] = 지금 바로 새 판 확인 → 있으면 ① 받기 N% → ② 설치 N%, 없으면 "최신판입니다" */
+let updNowRun=false;
+function updNowShow(t,p){$('#upd').style.display='block';$('#updT').textContent=t;$('#updGo').style.display='none';$('#updNo').style.display='none';$('#updUb').style.display='block';$('#updB').style.width=Math.max(0,Math.min(100,p))+'%'}
+$('#bUpdNow').onclick=()=>{if(updNowRun){toast('이미 새 판으로 바꾸는 중입니다',4000);return}
+  const b=$('#bUpdNow');b.textContent='⟳ 확인 중…';b.disabled=true;const back=()=>{b.textContent='⟳ 업데이트';b.disabled=false};
+  const base=window.PL_VERURL||(LIVE?location.origin+location.pathname.replace(/[^\/]*$/,''):OFFICIAL);
+  fetch(base+'version.json?ts='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{back();
+    if(!j||!j.ver){toast('새 판을 확인하지 못했습니다. 인터넷을 확인한 뒤 다시 눌러 주세요',7000);return}
+    if(verCmp(j.ver,VER)<=0){toast('지금 쓰는 ver '+VER+'가 최신판입니다',6000);return}
+    if(!LIVE){location.href=OFFICIAL;return}
+    updNowRun=true;const fs=['./','index.html','manifest.json','sw.js','version.json'];let n=0;
+    updNowShow('① 새 판 '+j.ver+' 받는 중 0%',0);
+    const fin=()=>{let q=0;const t=setInterval(()=>{q=Math.min(100,q+20);updNowShow('① 새 판 100% 받음 ✔ → ② 설치 중 '+q+'%',q);if(q>=100){clearInterval(t);location.reload()}},150)};
+    let done=false;const once=()=>{if(done)return;done=true;fin()};
+    Promise.all(fs.map(u=>fetch(u+(u.includes('.')?'?ts='+Date.now():''),{cache:'reload'}).catch(()=>{}).then(()=>{n++;const p=Math.round(n*100/fs.length);updNowShow('① 새 판 '+j.ver+' 받는 중 '+p+'%',p)})))
+     .then(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{}):0)
+     .then(once,once);setTimeout(once,8000)}).catch(()=>{back();toast('새 판을 확인하지 못했습니다. 인터넷을 확인한 뒤 다시 눌러 주세요',7000)})};
 
 window.PL={parseVoice,normVoice,view,get pend(){return pend},sync};
 </script>
