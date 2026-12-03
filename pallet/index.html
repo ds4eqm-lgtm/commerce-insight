@@ -39,6 +39,9 @@ main{padding:10px 8px 90px;max-width:720px;margin:0 auto}
 .yard{display:grid;grid-template-columns:16px 18px 1fr .5fr 1fr 18px 16px;gap:6px 5px;align-items:stretch}
 .road,.house{grid-column:1;border-right:3px solid #555;color:#33414e;writing-mode:vertical-rl;text-align:center;font-size:12px;font-weight:700;letter-spacing:4px;padding:6px 0}
 .road span,.house span{padding:4px 0;position:sticky;top:140px}.house{grid-column:7;border-right:0;border-left:3px solid #555}.roadtop{text-align:center;font-size:12px;font-weight:700;color:#33414e;border-bottom:3px solid #555;padding-bottom:2px}
+.side{writing-mode:vertical-rl;text-align:center;font-size:12px;font-weight:700;letter-spacing:4px;color:#33414e;z-index:1;display:flex;justify-content:flex-start;align-items:center;min-height:0}
+.side span{padding:4px 0;position:sticky;top:140px}.side.sg{color:#2e7d32;justify-content:center}.side.sr{color:#c62828;justify-content:center}.side.sg span,.side.sr span{position:static;background:var(--bg,#eef1f4)}
+.roadtop.roadbot{border-bottom:0;border-top:3px solid #555;padding:2px 0 0}
 .colh{text-align:center;font-weight:800;font-size:16px;padding:6px 0;background:#d9e2ec;border-radius:8px}
 .num{display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;color:var(--sub)}
 .num.na span,.num.nb span{writing-mode:vertical-rl;text-orientation:sideways;display:inline-block}.num.nb span{transform:rotate(180deg)}
@@ -100,6 +103,7 @@ label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
 .rt{text-orientation:sideways}
 .road,.house{font-size:16px;font-weight:800;color:#1b2733;letter-spacing:5px}
 .roadtop{font-size:16px;font-weight:800;color:#1b2733}
+.side{font-size:16px;font-weight:800;color:#1b2733;letter-spacing:5px}.side.sg{color:#2e7d32}.side.sr{color:#c62828}
 .colh{font-size:19px;font-weight:900;color:#13202c;background:#c9d5e2}
 .num{font-size:24px;font-weight:900;color:#1b2733}
 .slot.ra .half,.slot.rb .half{padding-top:46px}
@@ -122,12 +126,12 @@ label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
 <div id="toast"></div>
 <script>
 'use strict';
-const VER='0.47';
+const VER='0.53';
 const ICON_V='045';
 const STANDALONE=(()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}})();
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
 
-const REPO_DEF='ds4eqm-lgtm/pallet-box',FILE='yard.json',SECTORS=['B','A'];
+const REPO_DEF='ds4eqm-lgtm/pallet-box',FILE='yard.json',SECTORS=['A','B'];
 const LS='pl1_',$=s=>document.querySelector(s);
 const GH=()=>window.PL_GH||'https://api.github.com';
 const POLL=()=>window.PL_POLL_MS||(document.hidden?60000:8000);
@@ -252,19 +256,26 @@ function ghMergeLoop(){if(ghMergeOn||!cfg.tok)return;ghMergeOn=true;const go=asy
     const add=(G&&G.log||[]).filter(x=>x.t>fsMig&&!have.has(x.id)).map(logToOp).filter(Boolean);
     if(add.length){pend=pend.concat(add);sv('pend',pend);fsSync()}}}catch(e){}setTimeout(go,window.PL_MERGE_MS||120000)};setTimeout(go,4000)}
 
+/* 0.48~0.53 배치도 방향: 왼쪽 A·오른쪽 B, 위에서부터 8→1, 왼쪽 주택·오른쪽 공장측 골목, 도로측은 맨 아래 */
+function yardSide(n,col,cls,txt,mid,mcls){const tot=n+2;let h=`<div class="${cls}" style="grid-row:1/span ${tot}"></div>`;
+  const seg=(a,b,t,c)=>{if(b>a)h+=`<div class="side ${c||''}" style="grid-column:${col};grid-row:${a}/${b}"><span>${t}</span></div>`};
+  if(n>=5){const r5=n-5+2;seg(1,r5,txt);seg(r5,r5+2,mid,mcls);seg(r5+2,tot+1,txt)}else seg(1,tot+1,txt);return h}
+function yardTop(n){return '<div class="yard">'+yardSide(n,1,'road','주택','주택측','sg')+yardSide(n,7,'house','공장측 골목','공장측 골목','sr')+
+  '<div></div>'+SECTORS.map(s=>`<div class="colh">${s} 구역</div>`).join('<div></div>')+'<div></div>'}
+function yardBot(){return '<div></div>'+SECTORS.map(s=>`<div class="colh">${s} 구역</div>`).join('<div></div>')+'<div></div>'+
+  '<div></div><div></div><div class="roadtop roadbot" style="grid-column:3/6">도로측</div><div></div><div></div>'}
 /* ---------- 화면 ---------- */
 function render(){const m=$('#main');if(!FSM&&!(cfg.tok&&FSM===false)){if(FSM===null&&data){}else{fsWait();return}}
   const D=view(),q=$('#q').value.trim(),pk=new Set(pend.flatMap(o=>[o.c,o.to]).filter(Boolean));
   let old=null;Object.entries(D.cells).forEach(([k,v])=>{if(/^\d{8}$/.test(v.d||'')&&(!old||v.d<old.d))old={k,d:v.d}});
-  const n=Math.max(D.size.A||8,D.size.B||8);let h=`<div class="yard"><div></div><div></div><div class="roadtop" style="grid-column:3/6">도로측</div><div></div><div></div><div class="road" style="grid-row:2/span ${n+1}"><span>공장측 골목</span></div><div class="house" style="grid-row:2/span ${n+1}"><span>주택</span></div><div></div>`;
-  SECTORS.forEach((s,j)=>h+=(j?'<div></div>':'')+`<div class="colh">${s} 구역</div>`);h+='<div></div>';
-  for(let i=1;i<=n;i++){h+=`<div class="num nb"><span>${i}</span></div>`;
+  const n=Math.max(D.size.A||8,D.size.B||8);let h=yardTop(n);
+  for(let i=n;i>=1;i--){h+=`<div class="num nb"><span>${i}</span></div>`;
     SECTORS.forEach((s,j)=>{if(j)h+='<div></div>';if(i>(D.size[s]||8)){h+='<div></div>';return}
       h+='<div class="slot '+(s==='A'?'ra':'rb')+'">'+['U','L'].map(lv=>{const k=s+'-'+i+'-'+lv,v=D.cells[k];
         const hit=q&&v&&String(v.no).includes(q);
         return `<div class="half ${lv.toLowerCase()}${hit?' hit':''}${old&&old.k===k?' old':''}${pk.has(k)?' pend':''}" data-k="${k}"><span class="lv">${lv==='U'?'위':'아래'}</span>`+
           (v?`<div class="rt"><div class="no">${esc(v.no)}</div><div class="dt">${esc(fmtS(v.d))}</div></div>`:'<div class="em">빈칸</div>')+'</div>'}).join('')+'</div>'});h+=`<div class="num na"><span>${i}</span></div>`}
-  h+='</div><div class="foot"><button class="btn gray" id="bHist">전체 이력 보기</button><button class="btn gray" id="bShare">주소 나눠 주기</button><button class="btn gray" id="bSet">설정</button></div>'+
+  h+=yardBot()+'</div><div class="foot"><button class="btn gray" id="bHist">전체 이력 보기</button><button class="btn gray" id="bShare">주소 나눠 주기</button><button class="btn gray" id="bSet">설정</button></div>'+
    `<div class="note">칸을 누르면 번호와 생산일자를 넣거나 고치거나 뺄 수 있습니다. 위 칸이 2단(위에 올린 팔레트), 아래 칸이 1단(바닥 팔레트)입니다.<br>말로 기록: [🎤 말로 기록]을 누르고 "A 1번 위 1699 2026 10 11"처럼 말하면 해당 칸이 채워진 채로 열립니다. 빼낼 때는 "A 1번 위 삭제".<br>기록한 사람: ${esc(cfg.name||'아직 이름 없음')} · ver ${VER}</div>`;
   m.innerHTML=h;fitNos();
   m.querySelectorAll('.half').forEach(e=>e.onclick=()=>{if(plPend&&!view().cells[e.dataset.k])openCell(e.dataset.k,{no:plPend.no,d:plPend.d});else openCell(e.dataset.k)});
@@ -412,14 +423,13 @@ window.plPlace=function(p){plPend={no:String(p&&p.no||''),d:String(p&&p.d||'')};
   document.getElementById('plBanX').onclick=()=>{plPend=null;b.style.display='none'};return true};
 function plDone(){plPend=null;const b=document.getElementById('plBan');if(b)b.style.display='none';try{if(window.parent!==window&&parent.serogochimNext)parent.serogochimNext()}catch(e){}}
 function yardSame(D,k){let old=null;Object.entries(D.cells).forEach(([kk,v])=>{if(/^\d{8}$/.test(v.d||'')&&(!old||v.d<old.d))old={k:kk,d:v.d}});
-  const n=Math.max(D.size.A||8,D.size.B||8);let h=`<div class="yard"><div></div><div></div><div class="roadtop" style="grid-column:3/6">도로측</div><div></div><div></div><div class="road" style="grid-row:2/span ${n+1}"><span>공장측 골목</span></div><div class="house" style="grid-row:2/span ${n+1}"><span>주택</span></div><div></div>`;
-  SECTORS.forEach((s,j)=>h+=(j?'<div></div>':'')+`<div class="colh">${s} 구역</div>`);h+='<div></div>';
-  for(let i=1;i<=n;i++){h+=`<div class="num nb"><span>${i}</span></div>`;
+  const n=Math.max(D.size.A||8,D.size.B||8);let h=yardTop(n);
+  for(let i=n;i>=1;i--){h+=`<div class="num nb"><span>${i}</span></div>`;
     SECTORS.forEach((s,j)=>{if(j)h+='<div></div>';if(i>(D.size[s]||8)){h+='<div></div>';return}
       h+='<div class="slot '+(s==='A'?'ra':'rb')+'">'+['U','L'].map(lv=>{const kk=s+'-'+i+'-'+lv,v=D.cells[kk];
         return `<div class="half ${lv.toLowerCase()}${old&&old.k===kk?' old':''}" data-m="${kk}" style="${kk===k?'outline:4px solid #e53935;outline-offset:-4px':''}"><span class="lv">${lv==='U'?'위':'아래'}</span>`+
           (v?`<div class="rt"><div class="no">${esc(v.no)}</div><div class="dt">${esc(fmtS(v.d))}</div></div>`:'<div class="em">빈칸</div>')+'</div>'}).join('')+'</div>'});h+=`<div class="num na"><span>${i}</span></div>`}
-  return h+'</div>'}
+  return h+yardBot()+'</div>'}
 function pickMove(k){const D=view();if(true){openS(`<h3>${esc(cname(k))} 옮기기</h3><div class="note">옮겨 갈 칸을 누르세요. 팔레트가 있는 칸을 고르면 두 칸을 서로 바꿉니다. (빨간 테두리가 지금 칸)</div><div style="margin-top:8px">${yardSame(D,k)}</div><button class="btn gray" id="mBack" style="width:100%;margin-top:10px">취소</button>`,()=>{
     $('#mBack').onclick=()=>openCell(k);setTimeout(()=>fitNos('#sbox'),30);$('#sbox').querySelectorAll('[data-m]').forEach(e=>e.onclick=()=>{const to=e.dataset.m;if(to===k)return;
       if(!cfg.name&&!confirmName())return;push({a:'move',c:k,to});toast(cname(k)+' → '+cname(to)+' 옮겼습니다');closeS()})});return}let h=`<h3>${esc(cname(k))} 옮기기</h3><div class="note">옮겨 갈 칸을 누르세요. 팔레트가 있는 칸을 고르면 두 칸을 서로 바꿉니다.</div><div class="yard" style="grid-template-columns:26px 1fr .5fr 1fr;margin-top:8px">`;
