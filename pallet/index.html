@@ -126,7 +126,7 @@ label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
 <div id="toast"></div>
 <script>
 'use strict';
-const VER='0.54';
+const VER='0.55';
 const ICON_V='045';
 const STANDALONE=(()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}})();
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
@@ -271,7 +271,7 @@ function render(){const m=$('#main');if(!FSM&&!(cfg.tok&&FSM===false)){if(FSM===
   const n=Math.max(D.size.A||8,D.size.B||8);let h=yardTop(n);
   for(let i=n;i>=1;i--){h+=`<div class="num nb"><span>${i}</span></div>`;
     SECTORS.forEach((s,j)=>{if(j)h+='<div></div>';if(i>(D.size[s]||8)){h+='<div></div>';return}
-      h+='<div class="slot '+(s==='A'?'ra':'rb')+'">'+['U','L'].map(lv=>{const k=s+'-'+i+'-'+lv,v=D.cells[k];
+      h+='<div class="slot '+(s==='A'?'rb':'ra')+'">'+['U','L'].map(lv=>{const k=s+'-'+i+'-'+lv,v=D.cells[k];
         const hit=q&&v&&String(v.no).includes(q);
         return `<div class="half ${lv.toLowerCase()}${hit?' hit':''}${old&&old.k===k?' old':''}${pk.has(k)?' pend':''}" data-k="${k}"><span class="lv">${lv==='U'?'위':'아래'}</span>`+
           (v?`<div class="rt"><div class="no">${esc(v.no)}</div><div class="dt">${esc(fmtS(v.d))}</div></div>`:'<div class="em">빈칸</div>')+'</div>'}).join('')+'</div>'});h+=`<div class="num na"><span>${i}</span></div>`}
@@ -426,7 +426,7 @@ function yardSame(D,k){let old=null;Object.entries(D.cells).forEach(([kk,v])=>{i
   const n=Math.max(D.size.A||8,D.size.B||8);let h=yardTop(n);
   for(let i=n;i>=1;i--){h+=`<div class="num nb"><span>${i}</span></div>`;
     SECTORS.forEach((s,j)=>{if(j)h+='<div></div>';if(i>(D.size[s]||8)){h+='<div></div>';return}
-      h+='<div class="slot '+(s==='A'?'ra':'rb')+'">'+['U','L'].map(lv=>{const kk=s+'-'+i+'-'+lv,v=D.cells[kk];
+      h+='<div class="slot '+(s==='A'?'rb':'ra')+'">'+['U','L'].map(lv=>{const kk=s+'-'+i+'-'+lv,v=D.cells[kk];
         return `<div class="half ${lv.toLowerCase()}${old&&old.k===kk?' old':''}" data-m="${kk}" style="${kk===k?'outline:4px solid #e53935;outline-offset:-4px':''}"><span class="lv">${lv==='U'?'위':'아래'}</span>`+
           (v?`<div class="rt"><div class="no">${esc(v.no)}</div><div class="dt">${esc(fmtS(v.d))}</div></div>`:'<div class="em">빈칸</div>')+'</div>'}).join('')+'</div>'});h+=`<div class="num na"><span>${i}</span></div>`}
   return h+yardBot()+'</div>'}
@@ -435,7 +435,7 @@ function pickMove(k){const D=view();if(true){openS(`<h3>${esc(cname(k))} 옮기�
       if(!cfg.name&&!confirmName())return;push({a:'move',c:k,to});toast(cname(k)+' → '+cname(to)+' 옮겼습니다');closeS()})});return}let h=`<h3>${esc(cname(k))} 옮기기</h3><div class="note">옮겨 갈 칸을 누르세요. 팔레트가 있는 칸을 고르면 두 칸을 서로 바꿉니다.</div><div class="yard" style="grid-template-columns:26px 1fr .5fr 1fr;margin-top:8px">`;
   const n=Math.max(D.size.A||8,D.size.B||8);h+='<div></div>'+SECTORS.map(s=>`<div class="colh">${s}</div>`).join('<div></div>');
   for(let i=1;i<=n;i++){h+=`<div class="num">${i}</div>`;SECTORS.forEach((s,j)=>{if(j)h+='<div></div>';if(i>(D.size[s]||8)){h+='<div></div>';return}
-    h+='<div class="slot '+(s==='A'?'ra':'rb')+'" style="min-height:56px">'+['U','L'].map(lv=>{const kk=s+'-'+i+'-'+lv,v=D.cells[kk];return `<div class="half ${lv.toLowerCase()}" data-m="${kk}" style="min-height:34px;${kk===k?'outline:3px solid #e53935;outline-offset:-3px':''}"><div style="font-size:14px;font-weight:700">${v?esc(v.no):'<span class="em">빈칸</span>'}</div></div>`}).join('')+'</div>'})}
+    h+='<div class="slot '+(s==='A'?'rb':'ra')+'" style="min-height:56px">'+['U','L'].map(lv=>{const kk=s+'-'+i+'-'+lv,v=D.cells[kk];return `<div class="half ${lv.toLowerCase()}" data-m="${kk}" style="min-height:34px;${kk===k?'outline:3px solid #e53935;outline-offset:-3px':''}"><div style="font-size:14px;font-weight:700">${v?esc(v.no):'<span class="em">빈칸</span>'}</div></div>`}).join('')+'</div>'})}
   h+='</div><button class="btn gray" id="mBack" style="width:100%;margin-top:10px">취소</button>';
   openS(h,()=>{$('#mBack').onclick=()=>openCell(k);$('#sbox').querySelectorAll('[data-m]').forEach(e=>e.onclick=()=>{const to=e.dataset.m;if(to===k)return;
     if(!cfg.name&&!confirmName())return;push({a:'move',c:k,to});toast(cname(k)+' → '+cname(to)+' 옮겼습니다');closeS()})})}
