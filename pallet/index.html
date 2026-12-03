@@ -126,7 +126,7 @@ label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
 <div id="toast"></div>
 <script>
 'use strict';
-const VER='0.55';
+const VER='0.57';
 const ICON_V='045';
 const STANDALONE=(()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}})();
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
@@ -276,7 +276,7 @@ function render(){const m=$('#main');if(!FSM&&!(cfg.tok&&FSM===false)){if(FSM===
         return `<div class="half ${lv.toLowerCase()}${hit?' hit':''}${old&&old.k===k?' old':''}${pk.has(k)?' pend':''}" data-k="${k}"><span class="lv">${lv==='U'?'위':'아래'}</span>`+
           (v?`<div class="rt"><div class="no">${esc(v.no)}</div><div class="dt">${esc(fmtS(v.d))}</div></div>`:'<div class="em">빈칸</div>')+'</div>'}).join('')+'</div>'});h+=`<div class="num na"><span>${i}</span></div>`}
   h+=yardBot()+'</div><div class="foot"><button class="btn gray" id="bHist">전체 이력 보기</button><button class="btn gray" id="bShare">주소 나눠 주기</button><button class="btn gray" id="bSet">설정</button></div>'+
-   `<div class="note">칸을 누르면 번호와 생산일자를 넣거나 고치거나 뺄 수 있습니다. 위 칸이 2단(위에 올린 팔레트), 아래 칸이 1단(바닥 팔레트)입니다.<br>말로 기록: [🎤 말로 기록]을 누르고 "A 1번 위 1699 2026 10 11"처럼 말하면 해당 칸이 채워진 채로 열립니다. 빼낼 때는 "A 1번 위 삭제".<br>기록한 사람: ${esc(cfg.name||'아직 이름 없음')} · ver ${VER}</div>`;
+   `<div class="note">칸을 누르면 번호와 생산일자를 넣거나 고치거나 뺄 수 있습니다. 위 칸이 2단(위에 올린 팔레트), 아래 칸이 1단(바닥 팔레트)입니다.<br>말로 기록: [🎤 말로 기록]을 누르고 "A 1번 위 1699 261011"처럼 말하면 해당 칸이 채워진 채로 열립니다. 빼낼 때는 "A 1번 위 삭제".<br>기록한 사람: ${esc(cfg.name||'아직 이름 없음')} · ver ${VER}</div>`;
   m.innerHTML=h;fitNos();
   m.querySelectorAll('.half').forEach(e=>e.onclick=()=>{if(plPend&&!view().cells[e.dataset.k])openCell(e.dataset.k,{no:plPend.no,d:plPend.d});else openCell(e.dataset.k)});
   $('#bHist').onclick=()=>openHist();$('#bShare').onclick=openShare;$('#bSet').onclick=openSet;
@@ -311,8 +311,8 @@ function openCell(k,pre){const D=view(),v=D.cells[k],p=pre||{};curCell=k;
   const hist=D.log.filter(x=>x.c===k||x.to===k);
   openS(`<h3>${esc(cname(k))}</h3>
    <div class="row2"><div><label>팔레트 번호 <span class="nhint">(5초 누르면 글자)</span></label><input id="fNo" inputmode="${/^[0-9\s]*$/.test(String(p.no!=null?p.no:v?v.no:''))?'numeric':'text'}" autocomplete="off" value="${esc(p.no!=null?p.no:v?v.no:'')}" placeholder="예) 1699"></div>
-   <div><label>생산일자 (8자리)</label><input id="fD" inputmode="numeric" autocomplete="off" maxlength="10" value="${esc(p.d!=null?p.d:v?v.d:'')}" placeholder="20261011"></div></div>
-   <button class="btn mic" id="cMic" type="button" style="width:100%;margin-top:10px">🎤 말로 넣기 (예: 1699 2026 10 11)</button><div id="heard"></div>
+   <div><label>생산일자 (6자리)</label><input id="fD" inputmode="numeric" autocomplete="off" maxlength="10" value="${esc(d6(p.d!=null?p.d:v?v.d:''))}" placeholder="261011"></div></div>
+   <button class="btn mic" id="cMic" type="button" style="width:100%;margin-top:10px">🎤 말로 넣기 (예: 1699 261011)</button><div id="heard"></div>
    <label>기록할 이름 (한 번만 넣으면 기억합니다)</label><input id="fBy" autocomplete="off" value="${esc(cfg.name||'')}" placeholder="예) 김기사" style="font-size:17px">
    <div class="acts"><button class="btn green wide" id="cSave">${v?'고쳐서 저장':'넣고 저장'}</button>
    ${v?'<button class="btn red" id="cDel">이동 (어디로)</button><button class="btn org" id="cMove">야적장 안 다른 칸으로</button>':''}
@@ -321,9 +321,9 @@ function openCell(k,pre){const D=view(),v=D.cells[k],p=pre||{};curCell=k;
    <div class="hist"><h4>이 칸의 이력 (${hist.length}건)</h4>${histRows(hist,'cell')}</div>`,()=>{
     noHold($('#fNo'));
     $('#cClose').onclick=closeS;$('#cMic').onclick=()=>listen(t=>{const r=parseVoice(t,true);$('#heard').style.display='block';$('#heard').textContent='들은 말: '+t;
-      if(r.no)$('#fNo').value=r.no;if(r.d)$('#fD').value=r.d;if(!r.no&&!r.d)$('#heard').textContent+=' (번호를 찾지 못했습니다. 다시 말하거나 손으로 넣어 주세요)'},$('#cMic'));
+      if(r.no)$('#fNo').value=r.no;if(r.d)$('#fD').value=d6(r.d);if(!r.no&&!r.d)$('#heard').textContent+=' (번호를 찾지 못했습니다. 다시 말하거나 손으로 넣어 주세요)'},$('#cMic'));
     $('#cSave').onclick=()=>{if(!takeName())return;const no=$('#fNo').value.trim(),d=normDate($('#fD').value);
-      if($('#fD').value.trim()&&!d){toast('생산일자는 20261011처럼 8자리로 넣어 주세요');return}
+      if($('#fD').value.trim()&&!d){toast('생산일자는 261011처럼 6자리로 넣어 주세요');return}
       if(!no&&!d){if(v){push({a:'del',c:k,v:null});toast(cname(k)+' 빈칸으로 저장했습니다')}else toast(cname(k)+' 빈칸 그대로 두었습니다');closeS();return}
       if(v&&v.no===no&&(v.d||'')===d){closeS();return}
       push({a:'set',c:k,v:{no,d}});toast(cname(k)+(no?' 저장했습니다':' 번호 없이 생산일자만 저장했습니다'));if(plPend&&!v)plDone();closeS()};
@@ -342,6 +342,8 @@ function noHold(el){if(!el)return;let tm=null,sx=0,sy=0;
   el.addEventListener('touchend',stop);
   el.addEventListener('mousedown',e=>start(e.clientX,e.clientY));el.addEventListener('mouseup',stop);el.addEventListener('mouseleave',stop)}
 function takeName(){const n=$('#fBy')&&$('#fBy').value.trim();if(!n){toast('기록할 이름을 넣어 주세요');$('#fBy').focus();return false}if(n!==cfg.name){cfg.name=n;sv('cfg',cfg)}return true}
+/* 0.56 생산일자는 6자리로 보이고 넣음 (저장은 예전처럼 20을 붙인 8자리라 기존 기록 그대로) */
+function d6(x){x=String(x==null?'':x);return /^20\d{6}$/.test(x)?x.slice(2):x}
 function normDate(s){s=String(s||'').replace(/\D/g,'');if(!s)return '';if(s.length===6)s='20'+s;
   if(!/^\d{8}$/.test(s))return null;const m=+s.slice(4,6),d=+s.slice(6);if(m<1||m>12||d<1||d>31)return null;return s}
 const DESTS=['2층창고','3층창고','매장','10번창고','40번창고','서두','가격표'];
@@ -533,6 +535,8 @@ function parseVoice(raw,cellOnly){let t=normVoice(raw);const r={};
   if(/위|윗|상단|2단|이단|2층|이층|위층|꼭대기/.test(t))r.lv='U';else if(/아래|밑|하단|1단|일단|1층|일층|바닥/.test(t))r.lv='L';
   t=t.replace(/(위층|윗단|상단|하단|2단|1단|2층|1층|이단|이층|일층)/g,' ');
   const nums=(t.match(/\d+/g)||[]);
+  /* 0.57 번호와 생산일자를 붙여 말해도 (예: 1638261116) 앞 4자리는 번호, 뒤 6·8자리는 생산일자 */
+  if(nums.length===1&&/^\d{10}$|^\d{12}$/.test(nums[0])&&normDate(nums[0].slice(4))){const x=nums[0];nums.splice(0,1,x.slice(0,4),x.slice(4))}
   if(nums.length){r.no=nums[0];const rest=nums.slice(1);let d=null;
     if(rest.length>=3&&(rest[0].length===4||rest[0].length===2)){const y=rest[0].length===2?'20'+rest[0]:rest[0];d=normDate(y+rest[1].padStart(2,'0')+rest[2].padStart(2,'0'))}
     if(!d&&rest.length)d=normDate(rest.join(''));
@@ -540,7 +544,7 @@ function parseVoice(raw,cellOnly){let t=normVoice(raw);const r={};
     if(d)r.d=d}
   return r}
 $('#gMic').onclick=()=>{if(!FSM&&!cfg.tok){toast('기록을 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요');return}listen(t=>{const r=parseVoice(t);
-  if(!r.s||!r.n||!r.lv){toast('들은 말: "'+t+'" · 칸을 알아듣지 못했습니다. "A 1번 위 1699 2026 10 11"처럼 말해 주세요',6000);return}
+  if(!r.s||!r.n||!r.lv){toast('들은 말: "'+t+'" · 칸을 알아듣지 못했습니다. "A 1번 위 1699 261011"처럼 말해 주세요',6000);return}
   const D=view();if(r.n>(D.size[r.s]||8)){toast(r.s+'구역에는 '+r.n+'번 칸이 없습니다',4000);return}
   openCell(r.s+'-'+r.n+'-'+r.lv,{no:r.del?undefined:r.no,d:r.del?undefined:r.d,del:r.del});
   $('#heard').style.display='block';$('#heard').textContent='들은 말: '+t+(r.del?'':' · 맞으면 [저장]을 눌러 주세요')},$('#gMic'))};
