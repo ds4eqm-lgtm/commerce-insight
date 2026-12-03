@@ -127,7 +127,7 @@ label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
 <div id="toast"></div>
 <script>
 'use strict';
-const VER='0.58';
+const VER='0.59';
 const ICON_V='045';
 const STANDALONE=(()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}})();
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
@@ -269,6 +269,16 @@ function yardBot(){return '<div></div>'+SECTORS.map(s=>`<div class="colh">${s} �
 function fifoFirst(D,q){if(!q)return null;const hs=Object.entries(D.cells).filter(([k,v])=>v&&String(v.no).includes(q));if(!hs.length)return null;
   const key=([k,v])=>[/^\d{8}$/.test(v.d||'')?v.d:'99999999',k.split('-')[0],String(+k.split('-')[1]).padStart(3,'0'),k.split('-')[2]==='U'?0:1].join('|');
   hs.sort((a,b)=>key(a)<key(b)?-1:1);return hs[0][0]}
+/* 0.59 들은 말: 고칠 수 있는 칸 + [들은 말 적용] 단추. 날짜로 못 알아들어도 들은 숫자를 생산일자 칸에 넣고 빨갛게 알려 줌 */
+function showHeard(t){const h=$('#heard');if(!h)return;h.style.display='block';
+  h.innerHTML='<div style="display:flex;gap:6px;align-items:center"><span style="white-space:nowrap">들은 말:</span><input id="hTxt" autocomplete="off" style="flex:1;min-width:0;font-size:16px;padding:6px 8px" title="잘못 들은 곳은 여기서 고친 뒤 [들은 말 적용]을 누르세요"><button type="button" class="btn green" id="hGo" style="white-space:nowrap;margin:0;padding:8px 10px" title="들은 말의 첫 숫자는 팔레트 번호, 나머지는 생산일자 칸에 넣습니다">들은 말 적용</button></div><div id="hMsg" style="margin-top:6px"></div>';
+  $('#hTxt').value=t;$('#hGo').onclick=()=>applyHeard($('#hTxt').value,true)}
+function applyHeard(t,byBtn){const r=parseVoice(t,true),m=$('#hMsg'),fD=$('#fD'),fN=$('#fNo');if(!fD||!fN)return;fD.style.outline='';
+  if(r.no)fN.value=r.no;
+  if(r.d){fD.value=d6(r.d);if(m)m.textContent='번호 '+(r.no||'')+' · 생산일자 '+fmtD(r.d)+' 넣었습니다. 맞으면 [저장]을 눌러 주세요'}
+  else if(r.draw){fD.value=r.draw;fD.style.outline='3px solid #e53935';if(m)m.innerHTML='<b style="color:#c62828">생산일자 "'+esc(r.draw)+'"는 날짜로 알아듣지 못했습니다.</b> 생산일자 칸을 261118처럼 6자리로 고치거나, 위 들은 말을 고쳐 [들은 말 적용]을 눌러 주세요'}
+  else if(m)m.textContent=r.no?'번호 '+r.no+' 넣었습니다. 생산일자는 들리지 않았습니다':'숫자를 찾지 못했습니다. 다시 말하거나 손으로 넣어 주세요';
+  if(byBtn)toast('들은 말을 칸에 넣었습니다',2000)}
 /* ---------- 화면 ---------- */
 function render(){const m=$('#main');if(!FSM&&!(cfg.tok&&FSM===false)){if(FSM===null&&data){}else{fsWait();return}}
   const D=view(),q=$('#q').value.trim(),fk=fifoFirst(D,q),pk=new Set(pend.flatMap(o=>[o.c,o.to]).filter(Boolean));
@@ -327,8 +337,7 @@ function openCell(k,pre){const D=view(),v=D.cells[k],p=pre||{};curCell=k;
    ${p.del&&v?'<div style="color:var(--red);font-weight:700;margin-top:8px">말로 "삭제"를 들었습니다. 맞으면 [이동]을 눌러 주세요</div>':''}
    <div class="hist"><h4>이 칸의 이력 (${hist.length}건)</h4>${histRows(hist,'cell')}</div>`,()=>{
     noHold($('#fNo'));
-    $('#cClose').onclick=closeS;$('#cMic').onclick=()=>listen(t=>{const r=parseVoice(t,true);$('#heard').style.display='block';$('#heard').textContent='들은 말: '+t;
-      if(r.no)$('#fNo').value=r.no;if(r.d)$('#fD').value=d6(r.d);if(!r.no&&!r.d)$('#heard').textContent+=' (번호를 찾지 못했습니다. 다시 말하거나 손으로 넣어 주세요)'},$('#cMic'));
+    $('#cClose').onclick=closeS;$('#cMic').onclick=()=>listen(t=>{showHeard(t);applyHeard(t)},$('#cMic'));
     $('#cSave').onclick=()=>{if(!takeName())return;const no=$('#fNo').value.trim(),d=normDate($('#fD').value);
       if($('#fD').value.trim()&&!d){toast('생산일자는 261011처럼 6자리로 넣어 주세요');return}
       if(!no&&!d){if(v){push({a:'del',c:k,v:null});toast(cname(k)+' 빈칸으로 저장했습니다')}else toast(cname(k)+' 빈칸 그대로 두었습니다');closeS();return}
@@ -548,13 +557,14 @@ function parseVoice(raw,cellOnly){let t=normVoice(raw);const r={};
     if(rest.length>=3&&(rest[0].length===4||rest[0].length===2)){const y=rest[0].length===2?'20'+rest[0]:rest[0];d=normDate(y+rest[1].padStart(2,'0')+rest[2].padStart(2,'0'))}
     if(!d&&rest.length)d=normDate(rest.join(''));
     if(!d&&rest.length===2&&rest[0].length===4)d=normDate(rest[0]+rest[1].padStart(4,'0'));
-    if(d)r.d=d}
+    if(!d&&rest.length===1&&rest[0].length===5)d=normDate('2'+rest[0]);
+    if(d)r.d=d;else if(rest.length)r.draw=rest.join('')}
   return r}
 $('#gMic').onclick=()=>{if(!FSM&&!cfg.tok){toast('기록을 불러오는 중입니다. 잠시 뒤 다시 눌러 주세요');return}listen(t=>{const r=parseVoice(t);
   if(!r.s||!r.n||!r.lv){toast('들은 말: "'+t+'" · 칸을 알아듣지 못했습니다. "A 1번 위 1699 261011"처럼 말해 주세요',6000);return}
   const D=view();if(r.n>(D.size[r.s]||8)){toast(r.s+'구역에는 '+r.n+'번 칸이 없습니다',4000);return}
   openCell(r.s+'-'+r.n+'-'+r.lv,{no:r.del?undefined:r.no,d:r.del?undefined:r.d,del:r.del});
-  $('#heard').style.display='block';$('#heard').textContent='들은 말: '+t+(r.del?'':' · 맞으면 [저장]을 눌러 주세요')},$('#gMic'))};
+  if(r.del){$('#heard').style.display='block';$('#heard').textContent='들은 말: '+t}else{showHeard(t);applyHeard(t)}},$('#gMic'))};
 $('#q').oninput=()=>{render.scroll=true;render()};
 window.addEventListener('hashchange',()=>{readHash();render();sync(true)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
