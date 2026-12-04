@@ -54,6 +54,7 @@ main{padding:10px 8px 90px;max-width:720px;margin:0 auto}
 .rt{writing-mode:vertical-rl;white-space:nowrap;line-height:1}.slot.rb .rt{transform:rotate(180deg)}
 .rt .no{font-weight:800}.rt .dt{margin:0 3px 0 0}.slot.rb .rt .dt{margin:0 3px 0 0}
 .slot.ra .half.old,.slot.rb .half.old{box-shadow:inset 0 0 0 3px var(--warn)}.slot.ra .half.old .no::after,.slot.rb .half.old .no::after{display:none!important}
+.oldtag{position:absolute;bottom:4px;left:0;right:0;margin:0 auto;width:fit-content;writing-mode:vertical-rl;text-orientation:sideways;white-space:nowrap;font-size:11px;font-weight:800;line-height:14px;padding:4px 1px;border-radius:4px;background:var(--warn);color:#fff}.slot.rb .oldtag{transform:rotate(180deg)}.half.old{padding-bottom:76px!important}
 .half{flex:1;padding:5px 8px;cursor:pointer;position:relative;display:flex;flex-direction:column;justify-content:center;min-height:54px}
 .half.u{background:var(--up);border-bottom:2px dashed #8a99a8}.half.l{background:var(--dn)}
 .half .lv{position:absolute;right:5px;top:3px;font-size:10px;color:var(--sub);font-weight:700}
@@ -127,7 +128,7 @@ label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
 <div id="toast"></div>
 <script>
 'use strict';
-const VER='0.62';
+const VER='0.63';
 const ICON_V='045';
 const STANDALONE=(()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}})();
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
@@ -296,10 +297,10 @@ function render(){const m=$('#main');if(!FSM&&!(cfg.tok&&FSM===false)){if(FSM===
     SECTORS.forEach((s,j)=>{if(j)h+='<div></div>';if(i>(D.size[s]||8)){h+='<div></div>';return}
       h+='<div class="slot '+(s==='A'?'rb':'ra')+'">'+['U','L'].map(lv=>{const k=s+'-'+i+'-'+lv,v=D.cells[k];
         const hit=q&&v&&String(v.no).includes(q);
-        return `<div class="half ${lv.toLowerCase()}${hit?' hit':''}${k===fk?' first':''}${old&&old.k===k?' old':''}${pk.has(k)?' pend':''}" data-k="${k}"><span class="lv">${lv==='U'?'위':'아래'}</span>`+
+        return `<div class="half ${lv.toLowerCase()}${hit?' hit':''}${k===fk?' first':''}${!q&&old&&old.k===k?' old':''}${pk.has(k)?' pend':''}" data-k="${k}"${!q&&old&&old.k===k?' title="야적장 전체에서 생산일자가 가장 오래된 팔레트입니다. 선입선출로 먼저 내보내세요"':''}><span class="lv">${lv==='U'?'위':'아래'}</span>${!q&&old&&old.k===k?'<span class="oldtag">가장 오래됨</span>':''}`+
           (v?`<div class="rt"><div class="no">${esc(v.no)}</div><div class="dt">${esc(fmtS(v.d))}</div></div>`:'<div class="em">빈칸</div>')+'</div>'}).join('')+'</div>'});h+=`<div class="num na"><span>${i}</span></div>`}
   h+=yardBot()+'</div><div class="foot"><button class="btn gray" id="bHist">전체 이력 보기</button><button class="btn gray" id="bShare">주소 나눠 주기</button><button class="btn gray" id="bSet">설정</button></div>'+
-   `<div class="note">칸을 누르면 번호와 생산일자를 넣거나 고치거나 뺄 수 있습니다. 위 칸이 2단(위에 올린 팔레트), 아래 칸이 1단(바닥 팔레트)입니다.<br>말로 기록: [🎤 말로 기록]을 누르고 "A 1번 위 1699 261011"처럼 말하면 해당 칸이 채워진 채로 열립니다. 빼낼 때는 "A 1번 위 삭제".<br>기록한 사람: ${esc(cfg.name||'아직 이름 없음')} · ver ${VER}</div>`;
+   `<div class="note">칸을 누르면 번호와 생산일자를 넣거나 고치거나 뺄 수 있습니다. 위 칸이 2단(위에 올린 팔레트), 아래 칸이 1단(바닥 팔레트)입니다.<br>밤색 테두리와 [가장 오래됨] 표시: 야적장 전체에서 생산일자가 가장 오래된 팔레트 한 칸입니다(선입선출로 먼저 내보낼 것). 그 팔레트가 빠지면 다음으로 오래된 칸으로 저절로 옮겨 가고, 번호를 찾는 동안에는 숨깁니다.<br>말로 기록: [🎤 말로 기록]을 누르고 "A 1번 위 1699 261011"처럼 말하면 해당 칸이 채워진 채로 열립니다. 빼낼 때는 "A 1번 위 삭제".<br>기록한 사람: ${esc(cfg.name||'아직 이름 없음')} · ver ${VER}</div>`;
   m.innerHTML=h;fitNos();
   m.querySelectorAll('.half').forEach(e=>e.onclick=()=>{if(plPend&&!view().cells[e.dataset.k])openCell(e.dataset.k,{no:plPend.no,d:plPend.d});else openCell(e.dataset.k)});
   $('#bHist').onclick=()=>openHist();$('#bShare').onclick=openShare;$('#bSet').onclick=openSet;
