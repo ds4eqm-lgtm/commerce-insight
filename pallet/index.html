@@ -144,7 +144,8 @@ label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
    ADMLOCK.hit()                      → 저장·올리기 같은 요청마다 부름. 기계 접근이면 false (그리고 막힘 화면)
    ADMLOCK.rate(key,perSec,perMin)    → 막힌 남은 ms (0이면 통과)
    ADMLOCK.W                          → '⚠' 표시 글자 */
-/* 2026-12-10 지침 49 + 비밀번호 칸 보호:
+/* 2026-12-11 넓은 글자(전각)·한글 자판 글자 → 보통 글자 (A.norm), 예전 비밀번호는 A.match 로 그대로 열림
+   2026-12-10 지침 49 + 비밀번호 칸 보호:
    - 비밀번호 칸은 브라우저가 비밀번호 칸으로 알아보지 못하게 type=text + 글자 가리기(-webkit-text-security, 안 되는 브라우저는 직접 ●로 가림)
      → 크롬·엣지·웨일·삼성 인터넷·파이어폭스·사파리 모두 "비밀번호 저장" 창이 뜨지 않음
    - 저절로 채워지면(자동 완성) 바로 지우고 "직접 쳐 주세요"
@@ -160,6 +161,7 @@ const css='.alk-bg{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0
 '.alk-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.alk-b{font-size:17px;padding:10px 14px;border:0;border-radius:9px;background:#2e7d32;color:#fff;cursor:pointer;flex:1}'+
 '.alk-b.g{background:#777}.alk-b.b{background:#2b5fa8}.alk-b:disabled{opacity:.5}.alk-top{display:flex;justify-content:flex-end;margin:-6px -6px 4px 0}.alk-x{font-size:15px;padding:6px 12px;border:0;border-radius:8px;background:#777;color:#fff;cursor:pointer}'+
 '.alk-pw{-webkit-text-security:disc;text-security:disc;font-family:monospace;letter-spacing:2px}.alk-pw.see{-webkit-text-security:none;text-security:none}@keyframes alkAF{from{}to{}}.alk-pw:-webkit-autofill,.alk-pw:autofill{animation-name:alkAF;animation-duration:1ms}'+
+/* 2026-12-11 잠금 화면 위에도 새 판 받기·설치 % 띠가 보이게 (잠금 화면에서도 자동 업데이트) */'body:has(.alk-bg) #upd,body:has(.alk-bg) #updBar,body:has(.alk-bg) #updBox{position:fixed!important;top:0;left:0;right:0;z-index:2147483600!important}'+
 '.alk-warn{background:#fff3cd;border-radius:8px;padding:8px;font-size:14px;line-height:1.6;margin:6px 0}';
 function st(){if(document.getElementById('alk-css'))return;const s=document.createElement('style');s.id='alk-css';s.textContent=css;document.head.appendChild(s)}
 function K(k){return 'alk_'+A.o.ns+'_'+k}
@@ -174,6 +176,16 @@ const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
 A.hash=async(pw,s)=>{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
   return b64(await crypto.subtle.deriveBits({name:'PBKDF2',salt:ub(s),iterations:150000,hash:'SHA-256'},k,256))};
+/* 2026-12-11 넓은 글자(전각, 한글 입력기 Shift+Space)로 친 비밀번호 ｅｑｍ９ → eqm9, 한글 자판 상태로 친 ㅁㅠㅊ → abc 로 바꿔 받음
+   (띄엄띄엄 보이고 맞는 비밀번호가 틀렸다고 나오던 것 고침). 예전에 넓은 글자로 정한 비밀번호도 A.match 가 열어 줌 */
+const HK={'ㄱ':'r','ㄲ':'R','ㄴ':'s','ㄷ':'e','ㄸ':'E','ㄹ':'f','ㅁ':'a','ㅂ':'q','ㅃ':'Q','ㅅ':'t','ㅆ':'T','ㅇ':'d','ㅈ':'w','ㅉ':'W','ㅊ':'c','ㅋ':'z','ㅌ':'x','ㅍ':'v','ㅎ':'g','ㅏ':'k','ㅐ':'o','ㅑ':'i','ㅒ':'O','ㅓ':'j','ㅔ':'p','ㅕ':'u','ㅖ':'P','ㅗ':'h','ㅛ':'y','ㅜ':'n','ㅠ':'b','ㅡ':'m','ㅣ':'l','ㅘ':'hk','ㅙ':'ho','ㅚ':'hl','ㅝ':'nj','ㅞ':'np','ㅟ':'nl','ㅢ':'ml','ㄳ':'rt','ㄵ':'sw','ㄶ':'sg','ㄺ':'fr','ㄻ':'fa','ㄼ':'fq','ㄽ':'ft','ㄾ':'fx','ㄿ':'fv','ㅀ':'fg','ㅄ':'qt'};
+const HC='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',HV='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ',HT=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+A.WIDE=/[！-～　]/;
+A.half=v=>String(v==null?'':v).replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/　/g,' ');
+A.full=v=>String(v==null?'':v).replace(/[\x21-\x7E]/g,c=>String.fromCharCode(c.charCodeAt(0)+0xFEE0));
+A.norm=v=>A.half(v).replace(/[가-힣ㄱ-ㅣ]/g,ch=>{const c=ch.charCodeAt(0);if(c>=0xAC00&&c<=0xD7A3){const i=c-0xAC00;return (HK[HC[Math.floor(i/588)]]||'')+(HK[HV[Math.floor(i%588/28)]]||'')+(HK[HT[i%28]]||'')}return HK[ch]||ch});
+A.match=async(x,c)=>{if(!c||!c.s)return false;const n=A.norm(x),L=[];[n,x,A.half(x),A.full(n)].forEach(v=>{if(v&&L.indexOf(v)<0)L.push(v)});
+  for(const v of L){let h='';try{h=await A.hash(v,c.s)}catch(e){}if(h&&h===c.h)return true}return false};
 A.cfg=()=>{try{const c=A.o.get();return c&&c.h&&c.s?c:null}catch(e){return null}};
 A.trustG=()=>lg('trust',null);
 A.trustS=(h,days)=>{if(!days){ls('trust',null);return}ls('trust',{h,until:days<0?0:Date.now()+days*86400000,days})};
@@ -230,7 +242,7 @@ A.bioEnroll=async function(){const c=A.cfg();if(!c){toast('먼저 관리자 비�
 const TS=(()=>{try{return CSS.supports('-webkit-text-security','disc')||CSS.supports('text-security','disc')}catch(e){return false}})();
 function pwIn(id){return '<input id="'+id+'" class="alk-pw" type="text" name="alk'+Math.random().toString(36).slice(2,9)+'" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="text" data-lpignore="true" data-1p-ignore="true" data-bwignore="true" data-form-type="other" aria-label="관리자 확인 칸">'}
 const BUL='\u25CF';
-function pv(el){return el._m?el._v:el.value}
+function pv(el){return el._m?el._v:el.value}  /* 읽은 뒤 A.norm 으로 맞춤 */
 function pc(el){el._v='';el.value=''}
 function pwSee(el,on){if(on){el.classList.add('see');if(el._m){el._m=0;el.value=el._v}}else{el.classList.remove('see');if(!TS){el._v=el.value;el._m=1;el.value=BUL.repeat(el._v.length)}}}
 function secure(el,say){if(!el||el._sec)return;el._sec=1;el._v='';el._k=0;el._m=TS?0:1;
@@ -242,18 +254,23 @@ function secure(el,say){if(!el||el._sec)return;el._sec=1;el._v='';el._k=0;el._m=
     if(t==='insertReplacementText'||(!t&&!el._comp)){e.preventDefault();wipe();return}el._k=Date.now()},true);
   el.addEventListener('animationstart',e=>{if(e.animationName==='alkAF')setTimeout(wipe,0)});
   el.addEventListener('compositionstart',()=>{el._comp=1;el._k=Date.now()});
-  el.addEventListener('compositionend',()=>{el._comp=0;el._k=Date.now();fix()});
+  el.addEventListener('compositionend',()=>{el._comp=0;el._k=Date.now();fix();setTimeout(()=>wide(1),0)});
+  /* 넓은 글자·한글 자판 글자는 칸 안에서 바로 보통 글자로 (masked 칸은 fix가 바꿈) */
+  function wide(hg){if(el._m||el._comp)return;const o=el.value;if(!(A.WIDE.test(o)||(hg&&/[가-힣ㄱ-ㅣ]/.test(o))))return;const p=el.selectionStart==null?o.length:el.selectionStart,n=hg?A.norm(o):A.half(o);el.value=n;try{const q=Math.max(0,p+n.length-o.length);el.setSelectionRange(q,q)}catch(e){}}
   let last=0;
   function fix(){if(!el._m||el._comp)return;const d=el.value;let add='',nb=0;for(const ch of d){if(ch===BUL)nb++;else add+=ch}
     const v=el._v,rm=v.length-nb;let c=el.selectionStart==null?d.length:el.selectionStart;let st=Math.max(0,c-add.length);
-    const nv=v.slice(0,st)+add+v.slice(st+Math.max(0,rm));el._v=nv;el.value=BUL.repeat(nv.length);try{el.setSelectionRange(st+add.length,st+add.length)}catch(e){}}
+    add=A.norm(add);const nv=v.slice(0,st)+add+v.slice(st+Math.max(0,rm));el._v=nv;el.value=BUL.repeat(nv.length);try{el.setSelectionRange(st+add.length,st+add.length)}catch(e){}}
   el.addEventListener('input',e=>{const t=e.inputType;const len=pv(el).length;
     if((t===undefined||t==='insertReplacementText')&&Date.now()-el._k>400&&el.value.length>1){wipe();return}
-    fix();last=pv(el).length});
+    fix();wide();last=pv(el).length});
   /* 처음 2초 동안 손대지 않았는데 글자가 들어오면 자동 채움으로 보고 지움 */
   let n=0;const tm=setInterval(()=>{n++;if(!document.body.contains(el)||n>20){clearInterval(tm);return}if(el.value&&!el._k)wipe()},100)}
 
-function modal(html,full){st();const w=document.createElement('div');w.className='alk-bg'+(full?' full':'');w.innerHTML='<div class="alk-box">'+html+'</div>';document.body.appendChild(w);return w}
+function modal(html,full){st();const w=document.createElement('div');w.className='alk-bg'+(full?' full':'');w.innerHTML='<div class="alk-box">'+html+'</div>';document.body.appendChild(w);lift();return w}
+/* 2026-12-11 잠금 창이 떠 있는 동안 업데이트 띠(#upd·#updBar·#updBox)를 body 바로 아래로 옮겨 잠금 창 위에 보이게, 잠금 창이 닫히면 제자리로 */
+function lift(){['upd','updBar','updBox'].forEach(id=>{const u=document.getElementById(id);if(!u||u.parentElement===document.body||u._alkPh)return;const ph=document.createComment('alk-upd');u.parentNode.insertBefore(ph,u);u._alkPh=ph;document.body.appendChild(u)});
+  if(!A._mo&&root.MutationObserver){A._mo=new MutationObserver(()=>{if(document.querySelector('.alk-bg'))return;['upd','updBar','updBox'].forEach(id=>{const u=document.getElementById(id);if(u&&u._alkPh){if(u._alkPh.parentNode)u._alkPh.parentNode.insertBefore(u,u._alkPh);u._alkPh.remove();u._alkPh=null}})});A._mo.observe(document.body,{childList:true})}}
 function confirmBox(title,body,yes){return new Promise(r=>{const w=modal('<h3>'+title+'</h3><div>'+body+'</div><div class="alk-row"><button class="alk-b b" data-y>'+yes+'</button><button class="alk-b g" data-n>나중에</button></div>');
   w.querySelector('[data-y]').onclick=()=>{w.remove();r(true)};w.querySelector('[data-n]').onclick=()=>{w.remove();r(false)}})}
 
@@ -282,9 +299,9 @@ A.ask=function(what,full){const c=A.cfg();return new Promise(done=>{
   const ok=()=>{A.failS({});ss('unlk',c.h);keep();end(true);offerBio()};
   const bb=q('#alkBio');if(bb){const bio=async()=>{if(A.lockLeft()>0)return;bb.disabled=true;const r=await A.bioAsk(false);bb.disabled=false;if(r.ok){A.failS({});ss('unlk',c.h);keep();end(true);return}if(r.m&&r.m!=='cancel')msg.textContent='지문으로 열지 못했습니다: '+r.m+' (비밀번호로 열어 주세요)'};bb.onclick=bio;setTimeout(bio,300)}
   else setTimeout(()=>{if(!p1.disabled)p1.focus()},60);
-  const tryGo=async()=>{if(A.lockLeft()>0)return;if(A.rate('pw',5,30)>0){tick();return}const a=pv(p1),b=pv(p2);if(!a||!b){msg.textContent='두 칸 모두 넣어 주세요';return}
-    go.disabled=true;go.textContent='확인 중…';let h='';try{h=await A.hash(a,c.s)}catch(e){}go.textContent='🔓 들어가기';go.disabled=false;
-    if(a===b&&h===c.h){ok();return}
+  const tryGo=async()=>{if(A.lockLeft()>0)return;if(A.rate('pw',5,30)>0){tick();return}const a=A.norm(pv(p1)),b=A.norm(pv(p2)),ra=pv(p1);if(!a||!b){msg.textContent='두 칸 모두 넣어 주세요';return}
+    go.disabled=true;go.textContent='확인 중…';const okp=a===b&&await A.match(ra,c);go.textContent='🔓 들어가기';go.disabled=false;
+    if(okp){ok();return}
     const f=A.failG();f.n=(f.n||0)+1;pc(p1);pc(p2);
     if(f.n>=c.n){f.n=0;f.until=Date.now()+c.m*60000;A.failS(f);tick()}
     else{A.failS(f);msg.textContent=(a!==b?'두 칸의 비밀번호가 서로 다릅니다':'비밀번호가 맞지 않습니다')+' ('+f.n+'/'+c.n+'번 틀림, '+c.n+'번 틀리면 '+c.m+'분 동안 막힘)';p1.focus()}};
@@ -317,7 +334,7 @@ A.open=async function(){const c=A.cfg();if(c&&!(await A.need('관리자 비밀�
   if(q('#alkBioOn'))q('#alkBioOn').onclick=async()=>{if(await A.bioEnroll()){w.remove();A.open()}};
   if(q('#alkForget'))q('#alkForget').onclick=()=>{A.trustS(null,0);A.lock();toast('이 기기 기억을 지웠습니다. 다음부터 관리자 기능에 비밀번호를 다시 묻습니다',8000);w.remove()};
   if(q('#alkBioOff'))q('#alkBioOff').onclick=()=>{A.bioS(null);toast('이 기기에서 지문으로 열기를 껐습니다',7000);w.remove();A.open()};
-  q('#alkSave').onclick=async()=>{const p1=pv(q('#alkN1')),p2=pv(q('#alkN2')),N=+q('#alkN').value,M=+q('#alkM').value;
+  q('#alkSave').onclick=async()=>{const p1=A.norm(pv(q('#alkN1'))),p2=A.norm(pv(q('#alkN2'))),N=+q('#alkN').value,M=+q('#alkM').value;
     if(!c&&p1.length<4){toast('새 비밀번호를 4자 이상 넣어 주세요',6000);return}if(p1&&p1.length<4){toast('새 비밀번호는 4자 이상입니다',6000);return}
     if(p1!==p2){toast('새 비밀번호 두 칸이 서로 다릅니다',6000);return}
     const x=Object.assign({},c||{});if(p1){x.s=b64(rnd(16));x.h=await A.hash(p1,x.s)}x.n=N;x.m=M;x.at=new Date().toISOString();if(q('#alkOpen'))x.open=q('#alkOpen').checked;
@@ -345,7 +362,8 @@ root.ADMLOCK=A;
 </script>
 <script>
 'use strict';
-const VER='0.69';  // 0.69 (2026-12-10): 고친 이력 초까지, [↶ 직전 취소], [↶ 이 고침 전으로 되돌리기](그 뒤 고침까지 한꺼번에), [↷ 다시 하기] (지침 50) / 0.68: 비밀번호 창·설정 창 [👆 지문 추가] / 0.67: 비밀번호 칸 저장·자동 채움·복사 붙여넣기 막기, 관리자 기능은 들어갈 때마다 (지침 49)
+const VER='0.74';  // 0.73 (2026-12-11) 비밀번호 칸 넓은 글자(전각)·한글 자판 글자를 보통 글자로, 예전 비밀번호도 열림 · 0.74 잠금(관리자 확인) 창이 떠 있어도 저절로 업데이트, % 띠가 잠금 창 위에 보임
+//  // 0.70·0.71·0.72 (2026-12-11 지침 51·52·53): [◀ 뒤로 되돌리기]·[앞으로 되돌리기 ▶] 짝, 누르기 전 미리 보기, 알림 연월일 시분초 //  // 0.69 (2026-12-10): 고친 이력 초까지, [↶ 직전 취소], [↶ 이 고침 전으로 되돌리기](그 뒤 고침까지 한꺼번에), [↷ 다시 하기] (지침 50) / 0.68: 비밀번호 창·설정 창 [👆 지문 추가] / 0.67: 비밀번호 칸 저장·자동 채움·복사 붙여넣기 막기, 관리자 기능은 들어갈 때마다 (지침 49)
 const ICON_V='045';
 const STANDALONE=(()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}})();
 let instEv=null;window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
@@ -359,7 +377,7 @@ function ld(k,d){try{const v=localStorage.getItem(LS+k);return v==null?d:JSON.pa
 function sv(k,v){try{localStorage.setItem(LS+k,JSON.stringify(v))}catch(e){}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(t,ms){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',ms||2800)}
-function hms(t){if(!t)return '';const d=new Date(t),p=n=>String(n).padStart(2,'0'),h=d.getHours();return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+(h<12?'오전 ':'오후 ')+p(h%12||12)+'시 '+p(d.getMinutes())+'분 '+p(d.getSeconds())+'초'}
+function hms(t){if(!t)return '';const d=new Date(t),p=n=>String(n).padStart(2,'0'),h=d.getHours();return d.getFullYear()+'.'+p(d.getMonth()+1)+'.'+p(d.getDate())+' '+(h<12?'오전 ':'오후 ')+p(h%12||12)+'시 '+p(d.getMinutes())+'분 '+p(d.getSeconds())+'초'}
 function hm(t){if(!t)return '';const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function blank(){return {v:1,size:{A:8,B:8},cells:{},log:[]}}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
@@ -398,7 +416,7 @@ async function pull(force){
   let o;try{o=JSON.parse(txt)}catch(e){throw new Error('bad')}
   data=Object.assign(blank(),o);sha=j.sha;etag=r.headers.get('ETag')||'';sv('cache',data);return true}
 /* 바뀐 것(op)을 받은 기록에 얹는다. 같은 op가 이미 올라가 있으면 건너뛴다 */
-function applyOp(D,op){const n0=D.log.length;applyOp0(D,op);if(D.log.length>n0){const e=D.log[D.log.length-1];if(op.u)e.u=op.u;if(op.bid){e.bid=op.bid;e.un=op.un}}}
+function applyOp(D,op){const n0=D.log.length;applyOp0(D,op);if(D.log.length>n0){const e=D.log[D.log.length-1];if(op.u)e.u=op.u;if(op.fw)e.fw=1;if(op.bid){e.bid=op.bid;e.un=op.un}}}
 function applyOp0(D,op){
   if(op.a==='adm'){if(op.v&&(!D.adm||String(op.v.at||'')>=String(D.adm.at||'')))D.adm=op.v;return}
   if(D.log.some(x=>x.id===op.id))return;
@@ -522,11 +540,11 @@ function render(){const m=$('#main');if(!FSM&&!(cfg.tok&&FSM===false)){if(FSM===
         const hit=q&&v&&String(v.no).includes(q);
         return `<div class="half ${lv.toLowerCase()}${hit?' hit':''}${fs.has(k)?' old':''}${pk.has(k)?' pend':''}" data-k="${k}"${fs.has(k)?' title="찾은 번호 가운데 생산일자가 가장 빠른 팔레트입니다. 선입선출로 먼저 내보내세요. 같은 날짜가 여러 칸이면 모두 표시되니 편한 칸에서 빼세요"':''}><span class="lv">${lv==='U'?'위':'아래'}</span>${fs.has(k)?'<span class="oldtag">가장 오래됨</span>':''}`+
           (v?`<div class="rt"><div class="no">${esc(v.no)}</div><div class="dt">${esc(fmtS(v.d))}</div></div>`:'<div class="em">빈칸</div>')+'</div>'}).join('')+'</div>'});h+=`<div class="num na"><span>${i}</span></div>`}
-  h+=yardBot()+'</div><div class="foot"><button class="btn" id="bUndoLast" style="background:#b3541e;color:#fff" data-tip="바로 전에 누군가 넣거나 고치거나 옮기거나 뺀 것 하나를 취소합니다. 취소한 것도 이력에 남고 [📜 고친 이력]에서 [↷ 다시 하기]로 다시 돌릴 수 있습니다.">↶ 직전 취소</button><button class="btn gray" id="bHist" data-tip="누가·언제(초까지)·어느 칸을 넣고 고치고 옮기고 뺐는지, 바뀌기 전 → 바뀐 뒤를 모두 봅니다. 줄마다 [이것만 되돌리기], [↶ 이 고침 전으로 되돌리기](그 뒤 고침까지 한꺼번에)가 있습니다.">📜 고친 이력</button><button class="btn gray" id="bShare">주소 나눠 주기</button><button class="btn gray" id="bSet">설정</button></div>'+
+  h+=yardBot()+'</div><div class="foot"><button class="btn" id="bUndoLast" style="background:#b3541e;color:#fff" data-tip="[◀ 뒤로 되돌리기] 바로 전에 누군가 넣거나 고치거나 옮기거나 뺀 것 하나를 뒤로 되돌립니다. 누르기 전에 무엇을 언제(연월일 시분초) 고친 것인지 보여 줍니다. 되돌린 것도 이력에 남고 [앞으로 되돌리기 ▶]로 다시 살립니다.">◀ 뒤로 되돌리기</button><button class="btn" id="bFwd" style="background:#2e7d32;color:#fff" data-tip="[앞으로 되돌리기 ▶] 뒤로 되돌린 것을 다시 살립니다. 누르기 전에 처음 고친 시각과 뒤로 되돌린 시각(연월일 시분초)을 보여 줍니다.">앞으로 되돌리기 ▶</button><button class="btn gray" id="bHist" data-tip="누가·언제(초까지)·어느 칸을 넣고 고치고 옮기고 뺐는지, 바뀌기 전 → 바뀐 뒤를 모두 봅니다. 줄마다 [이것만 되돌리기], [↶ 이 고침 전으로 되돌리기](그 뒤 고침까지 한꺼번에)가 있습니다.">📜 고친 이력</button><button class="btn gray" id="bShare">주소 나눠 주기</button><button class="btn gray" id="bSet">설정</button></div>'+
    `<div class="note">칸을 누르면 번호와 생산일자를 넣거나 고치거나 뺄 수 있습니다. 위 칸이 2단(위에 올린 팔레트), 아래 칸이 1단(바닥 팔레트)입니다.<br>번호 찾기: 위 칸에 번호를 넣으면 그 번호가 든 칸은 초록 테두리, 그 가운데 생산일자가 가장 빠른 칸은 밤색 테두리와 [가장 오래됨]으로 표시합니다(선입선출). 같은 날짜가 여러 칸이면 모두 표시되니 편한 칸에서 빼세요.<br>말로 기록: [🎤 말로 기록]을 누르고 "A 1번 위 1699 261011"처럼 말하면 해당 칸이 채워진 채로 열립니다. 빼낼 때는 "A 1번 위 삭제".<br>기록한 사람: ${esc(cfg.name||'아직 이름 없음')} · ver ${VER}</div>`;
   m.innerHTML=h;fitNos();
   m.querySelectorAll('.half').forEach(e=>e.onclick=()=>{if(plPend&&!view().cells[e.dataset.k])openCell(e.dataset.k,{no:plPend.no,d:plPend.d});else openCell(e.dataset.k)});
-  $('#bHist').onclick=()=>openHist();$('#bUndoLast').onclick=()=>undoLast();$('#bShare').onclick=openShare;$('#bSet').onclick=openSet;
+  $('#bHist').onclick=()=>openHist();$('#bUndoLast').onclick=()=>undoLast();$('#bFwd').onclick=()=>redoLast();{const pk=peekTxt();$('#bUndoLast').disabled=!pk.b;$('#bFwd').disabled=!pk.f;$('#bUndoLast').title=pk.b?'누르면 되돌아감: '+pk.b:'';$('#bFwd').title=pk.f?'누르면 다시 살아남: '+pk.f:''}$('#bShare').onclick=openShare;$('#bSet').onclick=openSet;
   const f=(fk&&m.querySelector('.half[data-k="'+fk+'"]'))||m.querySelector('.half.hit');if(f&&render.scroll){f.scrollIntoView({block:'center',behavior:'smooth'});render.scroll=false;
     if(fk){const v=D.cells[fk],nh=m.querySelectorAll('.half.hit').length;toast(fs.size>1?'가장 오래됨 '+fs.size+'칸 (생산일자 '+fmtD(v.d)+'): 밤색 테두리 중 편한 칸에서 빼세요 · 찾은 칸 모두 '+nh+'칸':'가장 오래됨: '+cname(fk)+' '+esc(v.no)+(v.d?' ('+fmtD(v.d)+')':'')+(nh>1?' · 찾은 칸 모두 '+nh+'칸':''),6000)}}
   else if(render.scroll&&q&&!fk){render.scroll=false;toast('"'+esc(q)+'" 번호가 들어 있는 칸이 없습니다',3000)}
@@ -546,7 +564,7 @@ $('#sheet').onclick=e=>{if(e.target.id!=='sheet')return;const a=document.activeE
 /* 0.69 지침 50: 되돌려진 고침 (u = 한 줄 되돌림, undo = 보낼 곳 되돌림) */
 function undoneSet(D){const S=new Set();for(let i=D.log.length-1;i>=0;i--){const y=D.log[i];if(S.has(y.id))continue;if(y.u)S.add(y.u);if(y.undo)S.add(y.undo)}return S}
 function histRows(list,withUndo){if(!list.length)return '<div class="hi w">아직 기록이 없습니다</div>';const U=undoneSet(view());
-  return list.slice().reverse().map(x=>{const nm={dst:'보낼 곳',add:'넣음',edit:'고침',del:x.dest?'이동':'뺌',move:'옮김',undo:'되돌림',set:'설정'}[x.a]||x.a;
+  return list.slice().reverse().map(x=>{const nm=x.fw?'앞으로':(x.u?'뒤로':({dst:'보낼 곳',add:'넣음',edit:'고침',del:x.dest?'이동':'뺌',move:'옮김',undo:'뒤로',set:'설정'}[x.a]||x.a));
     let body;if(x.a==='move')body=`${esc(cname(x.c))} → ${esc(cname(x.to))} : ${esc(vtxt(x.from))}${x.swap?' (서로 바꿈: '+esc(vtxt(x.swap))+')':''}`;
     else if(x.a==='set')body='칸 수 '+SECTORS.map(s=>s+' '+(x.from&&x.from[s])+'→'+(x.to&&x.to[s])).join(', ');
     else if(x.a==='dst')body=x.act==='add'?(x.undo?'보낼 곳 되살림: <b>':'보낼 곳 더함: <b>')+esc(x.from)+'</b>':x.act==='del'?'보낼 곳 지움: <b>'+esc(x.from)+'</b>':'보낼 곳 이름 고침: '+esc(x.from)+' → <b>'+esc(x.to)+'</b>';
@@ -555,7 +573,7 @@ function histRows(list,withUndo){if(!list.length)return '<div class="hi w">아�
     const off=U.has(x.id),und=!!(x.u||x.undo);let u='';
     if(withUndo&&!off){if(!und&&x.a!=='move'&&x.a!=='set'&&x.a!=='dst')u=`<button data-u="${esc(x.id)}">이것만 되돌리기</button>`;
       if(!und&&withUndo==='all')u+=` <button data-tp="${esc(x.id)}" style="background:#b3541e;color:#fff">↶ 이 고침 전으로 되돌리기</button>`;
-      if(und)u+=`<button data-re="${esc(x.id)}" style="background:#2e7d32;color:#fff">↷ 다시 하기</button>`}
+      if(und&&!x.fw)u+=`<button data-re="${esc(x.id)}" style="background:#2e7d32;color:#fff">이것 앞으로 되돌리기 ▶</button>`}
     return `<div class="hi"${off?' style="opacity:.55"':''}><span class="tag t-${x.a}">${nm}</span>${body}${off?' <span class="w">(되돌려짐)</span>':''}${x.bid?' <span class="w">('+esc(x.un||'')+' 전으로 한꺼번에)</span>':''}<br><span class="w">${hms(x.t)} · ${esc(x.by||'이름 없음')}</span>${u}</div>`}).join('')}
 /* 한 기록의 반대 op */
 function invOp(x){const b={u:x.id};
@@ -564,24 +582,38 @@ function invOp(x){const b={u:x.id};
   if(x.a==='dst'){if(x.act==='add')return Object.assign({a:'dests',act:'del',name:x.from},b);if(x.act==='del')return Object.assign({a:'dests',act:'add',name:x.from,at:x.at},b);if(x.act==='ren')return Object.assign({a:'dests',act:'ren',name:x.to,to:x.from},b);return null}
   if(x.c)return Object.assign({a:'undo',c:x.c,v:x.from?{no:x.from.no,d:x.from.d}:null},b);return null}
 function xtxt(x){return x.a==='move'?cname(x.c)+' → '+cname(x.to)+' 옮김':x.a==='set'?'칸 수 바꿈':x.a==='dst'?'보낼 곳 '+(x.act==='add'?'더함 ':x.act==='del'?'지움 ':'이름 고침 ')+x.from:cname(x.c)+' '+vtxt(x.from)+' → '+vtxt(x.to)}
-/* ↶ 직전 취소: 아직 안 되돌린 가장 최근 고침(한꺼번에 되돌림은 묶음째) */
-function undoLast(){const D=view(),U=undoneSet(D);const x=D.log.slice().reverse().find(x=>!x.u&&!x.undo&&!U.has(x.id));
-  if(!x){toast('취소할 고침이 없습니다');return}const g=x.bid?D.log.filter(y=>y.bid===x.bid&&!U.has(y.id)):[x];
-  if(!confirm('직전에 한 것을 취소할까요?\n\n'+hms(x.t)+' · '+(x.by||'')+'\n'+(x.bid?'한꺼번에 되돌림 '+g.length+'곳 ('+(x.un||'')+' 전으로)':xtxt(x))+'\n\n취소한 것도 이력에 남습니다'))return;
-  if(!confirmName())return;let n=0;g.slice().reverse().forEach(y=>{const op=invOp(y);if(op){push(op);n++}});toast('직전에 한 것을 취소했습니다'+(g.length>1?' ('+n+'곳)':': '+xtxt(x)),6000)}
+/* 0.72 지침 51·52·53: [◀ 뒤로 되돌리기]·[앞으로 되돌리기 ▶] 짝, 누르기 전 미리 보기, 알림 연월일 시분초 */
+function backNext(D){D=D||view();const U=undoneSet(D);return D.log.slice().reverse().find(x=>!x.u&&!x.undo&&!U.has(x.id))||null}
+function fwdNext(D){D=D||view();const U=undoneSet(D);for(let i=D.log.length-1;i>=0;i--){const x=D.log[i];if(U.has(x.id)||x.fw)continue;return (x.u||x.undo)?x:null}return null}
+function origOf(D,x){const t=x.u||x.undo;return D.log.find(y=>y.id===t)||null}
+function grpOf(D,x){const U=undoneSet(D);return x.bid?D.log.filter(y=>y.bid===x.bid&&!U.has(y.id)):[x]}
+function peekTxt(){const D=view(),b=backNext(D),f=fwdNext(D);let bt='',ft='';
+  if(b){const g=grpOf(D,b);bt='「'+(b.bid?'한꺼번에 되돌림 '+g.length+'곳 ('+(b.un||'')+' 전으로)':xtxt(b))+'」 ('+(b.by||'')+' · 고친 시각 '+hms(b.t)+')'}
+  if(f){const o=origOf(D,f),g=grpOf(D,f);ft='「'+(f.bid?g.length+'곳 ('+(f.un||'')+' 전으로 되돌렸던 것)':(o?xtxt(o):xtxt(f)))+'」 (처음 고친 시각 '+(o?hms(o.t):'모름')+', 뒤로 되돌린 시각 '+hms(f.t)+')'}
+  return {b:bt,f:ft}}
+function peekHtml(){const p=peekTxt();return '<div class="note" style="margin:4px 0">◀ 뒤로 되돌리기를 누르면: '+(p.b?'<b>'+esc(p.b)+'</b> → 이것이 되돌아갑니다':'되돌릴 것 없음')+'<br>앞으로 되돌리기 ▶를 누르면: '+(p.f?'<b>'+esc(p.f)+'</b> → 이것이 다시 살아납니다':'앞으로 돌릴 것 없음')+'</div>'}
+function undoLast(){const D=view(),x=backNext(D);
+  if(!x){toast('뒤로 되돌릴 고침이 없습니다');return}const g=grpOf(D,x);
+  if(!confirm('뒤로 되돌릴까요? 아래 고침이 되돌아갑니다.\n\n'+(x.bid?'한꺼번에 되돌림 '+g.length+'곳 ('+(x.un||'')+' 전으로)':xtxt(x))+'\n'+(x.by||'')+' · 고친 시각 '+hms(x.t)+'\n\n되돌린 것도 이력에 남고 [앞으로 되돌리기 ▶]로 다시 살릴 수 있습니다'))return;
+  if(!confirmName())return;let n=0;g.slice().reverse().forEach(y=>{const op=invOp(y);if(op){push(op);n++}});toast('◀ 뒤로 되돌렸습니다: '+(g.length>1?n+'곳':xtxt(x))+' · 그 기록을 고친 시각 '+hms(x.t),12000)}
+function redoLast(){const D=view(),f=fwdNext(D);if(!f){toast('앞으로 되돌릴 것이 없습니다');return}redoOne(f)}
+function redoOne(f){const D=view(),o=origOf(D,f),g=grpOf(D,f),w=f.bid?g.length+'곳 ('+(f.un||'')+' 전으로 되돌렸던 것)':(o?xtxt(o):xtxt(f)),T0=o?hms(o.t):'모름',T1=hms(f.t);
+  if(!confirm('앞으로 되돌릴까요? 아래 것이 다시 살아납니다.\n\n'+w+'\n처음 고친 시각 '+T0+'\n뒤로 되돌린 시각 '+T1))return;if(!confirmName())return;
+  let n=0;g.slice().reverse().forEach(y=>{const op=invOp(y);if(op){op.fw=1;delete op.bid;push(op);n++}});
+  toast('앞으로 되돌렸습니다 ▶ '+w+' · 처음 고친 시각 '+T0+' · 뒤로 되돌린 시각 '+T1,12000)}
 /* ↶ 이 고침 전으로: 그 뒤 고침을 최근 것부터 하나씩 반대로 (서로 되돌린 짝은 건너뜀) */
 function toPoint(id){const D=view(),i=D.log.findIndex(x=>x.id===id);if(i<0)return;const x0=D.log[i],R=D.log.slice(i);
   const ids=new Set(R.map(x=>x.id)),pair=new Set();R.forEach(y=>{const t=y.u||y.undo;if(t&&ids.has(t)){pair.add(t);pair.add(y.id)}});
   const L=R.filter(x=>!pair.has(x.id));if(!L.length){toast('그 뒤로 바뀐 것이 없습니다');return}
-  if(!confirm(hms(x0.t)+' · '+(x0.by||'')+'\n「'+xtxt(x0)+'」\n\n이 고침 전 모습으로 되돌립니다.\n그 뒤에 고친 '+L.length+'가지가 함께 되돌아갑니다.\n되돌린 것도 이력에 남고 [↷ 다시 하기]·[↶ 직전 취소]로 다시 돌릴 수 있습니다.'))return;
+  if(!confirm(hms(x0.t)+' · '+(x0.by||'')+'\n「'+xtxt(x0)+'」\n\n이 고침 전 모습으로 되돌립니다.\n그 뒤에 고친 '+L.length+'가지가 함께 되돌아갑니다.\n되돌린 것도 이력에 남고 [앞으로 되돌리기 ▶]로 다시 살릴 수 있습니다.'))return;
   if(!confirmName())return;const bid='b'+uid(),un=hms(x0.t);let n=0;
   L.slice().reverse().forEach(x=>{const op=invOp(x);if(op){delete op.u;op.bid=bid;op.un=un;if(x.u||x.undo)op.u=x.id;push(op);n++}});
-  toast(n+'가지를 '+un+' 전으로 되돌렸습니다',7000);closeS()}
+  toast(n+'가지를 '+un+' 전으로 되돌렸습니다 (그 고침을 한 시각 '+un+')',12000);closeS()}
 function bindUndo(){$('#sbox').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const D=view(),x=D.log.find(l=>l.id===b.dataset.u);if(!x)return;
   if(!confirmName())return;push({a:'undo',c:x.c,v:x.from?{no:x.from.no,d:x.from.d}:null,u:x.id});toast(cname(x.c)+'을(를) '+vtxt(x.from)+'(으)로 되돌렸습니다');closeS()});
   $('#sbox').querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>toPoint(b.dataset.tp));
   $('#sbox').querySelectorAll('[data-re]').forEach(b=>b.onclick=()=>{const D=view(),y=D.log.find(l=>l.id===b.dataset.re);if(!y)return;
-    if(!confirm('이 되돌림을 취소하고 다시 바뀐 모습으로 돌릴까요?'))return;if(!confirmName())return;const op=invOp(y);if(op){push(op);toast('다시 바뀐 모습으로 돌렸습니다')}closeS()})}
+    closeS();redoOne(y)})}
 function confirmName(){if(cfg.name)return true;const n=(prompt('기록에 남길 이름을 넣어 주세요 (예: 지게차 김기사)')||'').trim();if(!n)return false;cfg.name=n;sv('cfg',cfg);return true}
 
 function openCell(k,pre){const D=view(),v=D.cells[k],p=pre||{};curCell=k;
@@ -719,8 +751,8 @@ function pickMove(k){const D=view();if(true){openS(`<h3>${esc(cname(k))} 옮기�
     if(!cfg.name&&!confirmName())return;push({a:'move',c:k,to});toast(cname(k)+' → '+cname(to)+' 옮겼습니다');closeS()})})}
 function openHist(){const D=view();let f='';
   const draw=()=>{const l=D.log.filter(x=>!f||JSON.stringify(x).includes(f));$('#hl').innerHTML=histRows(l.slice(-300),'all');bindUndo()};
-  openS(`<div style="display:flex;gap:6px;align-items:center"><h3 style="flex:1;margin:0">📜 고친 이력 (${D.log.length}건)</h3><button class="btn gray" id="hC0">닫기 ✕</button></div><div class="note">누가·언제(초까지)·어느 칸, 바뀌기 전 → 바뀐 뒤(굵게). [↶ 이 고침 전으로 되돌리기]는 그 고침과 그 뒤 고침을 한꺼번에 되돌립니다. 되돌린 것도 남습니다.</div><button class="btn" id="hU" style="width:100%;margin:6px 0;background:#b3541e;color:#fff">↶ 직전 취소</button><input id="hf" placeholder="번호·이름으로 거르기" autocomplete="off" style="font-size:16px"><div id="hl" class="hist"></div><button class="btn gray" id="hC" style="width:100%;margin-top:10px">닫기</button>`,()=>{
-    $('#hC').onclick=closeS;$('#hC0').onclick=closeS;$('#hU').onclick=()=>{closeS();undoLast()};$('#hf').oninput=e=>{f=e.target.value.trim();draw()};draw()})}
+  openS(`<div style="display:flex;gap:6px;align-items:center"><h3 style="flex:1;margin:0">📜 고친 이력 (${D.log.length}건)</h3><button class="btn gray" id="hC0">닫기 ✕</button></div><div class="note">누가·언제(초까지)·어느 칸, 바뀌기 전 → 바뀐 뒤(굵게). [↶ 이 고침 전으로 되돌리기]는 그 고침과 그 뒤 고침을 한꺼번에 되돌립니다. 되돌린 것도 남습니다.</div><div style="display:flex;gap:6px;margin:6px 0"><button class="btn" id="hU" style="flex:1;background:#b3541e;color:#fff">◀ 뒤로 되돌리기</button><button class="btn" id="hF" style="flex:1;background:#2e7d32;color:#fff">앞으로 되돌리기 ▶</button></div><div id="hPk">${peekHtml()}</div><input id="hf" placeholder="번호·이름으로 거르기" autocomplete="off" style="font-size:16px"><div id="hl" class="hist"></div><button class="btn gray" id="hC" style="width:100%;margin-top:10px">닫기</button>`,()=>{
+    $('#hC').onclick=closeS;$('#hC0').onclick=closeS;$('#hU').onclick=()=>{closeS();undoLast()};$('#hF').onclick=()=>{closeS();redoLast()};{const pk=peekTxt();$('#hU').disabled=!pk.b;$('#hF').disabled=!pk.f}$('#hf').oninput=e=>{f=e.target.value.trim();draw()};draw()})}
 function qrInto(el,txt){el.innerHTML='';if(window.QRCode){new QRCode(el,{text:txt,width:440,height:440,correctLevel:QRCode.CorrectLevel.L});return}
   const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';s.onload=()=>qrInto(el,txt);s.onerror=()=>el.textContent='(QR 그림을 불러오지 못했습니다. 아래 주소를 복사해 보내 주세요)';document.head.appendChild(s)}
 function copyOld(t){try{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);const ok=document.execCommand('copy');a.remove();return ok}catch(e){return false}}
@@ -1145,7 +1177,7 @@ function checkUpd(force){if(!force&&Date.now()-updAt<10*60000)return;updAt=Date.
     if(!j||!j.ver||verCmp(j.ver,VER)<=0||j.ver===updSkip)return;
     /* 0.42 묻지 않고 바로 업데이트 (적는 중이면 끝날 때까지 기다림, 같은 판은 한 세션에 두 번까지) */
     let tn=0;try{tn=parseInt(sessionStorage.getItem('pl_auto_'+j.ver)||'0',10)||0}catch(x){}
-    if(tn<2&&LIVE){const go=()=>{const a=document.activeElement;if((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||[...document.querySelectorAll('#sheet,#rep')].some(e=>e&&e.offsetParent!==null)){setTimeout(go,5000);return}
+    if(tn<2&&LIVE){const go=()=>{/* 2026-12-11 잠금 창 비밀번호 칸은 적는 중으로 보지 않음 */const a=(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.alk-bg')?null:document.activeElement);if((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||[...document.querySelectorAll('#sheet,#rep')].some(e=>e&&e.offsetParent!==null)){setTimeout(go,5000);return}
       try{sessionStorage.setItem('pl_auto_'+j.ver,String(tn+1))}catch(x){}$('#upd').dataset.v=j.ver;const ie=instEv;instEv=null;$('#updGo').onclick();instEv=ie};go();return}
     $('#updT').textContent='새 버전('+j.ver+')이 있습니다. 업데이트하시겠습니까?';$('#upd').style.display='block';$('#upd').dataset.v=j.ver}).catch(()=>{})}
 $('#updNo').onclick=()=>{updSkip=$('#upd').dataset.v||'';$('#upd').style.display='none'};
