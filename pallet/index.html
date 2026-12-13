@@ -1,7 +1,28 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script>/*WIDEALL*//* 공통: 모든 칸 넓은 글자 → 보통 글자, 글자 두 번 들어감 막기 (대표님 프로젝트, 2026-12-11)
+   ① 한글 입력기의 넓은 글자(전각, Shift+Space) 상태로 치면 날짜·숫자·이름·메모 칸에 ２０２６．１２처럼 띄엄띄엄 들어감 → 보통 글자 2026.12 로 바꿈.
+   ② 한글 입력기·모바일 폰 자판이 글자를 만드는 중(조합 중)에 프로그램이 칸 값을 고쳐 쓰면(금액 쉼표, 전화번호 줄표 등) 같은 글자가 두 번 들어감
+      → 조합 중에는 프로그램에 input 을 넘기지 않고, 조합이 끝나면 넓은 글자를 바꾼 뒤 input 을 한 번 알림.
+   ③ 조합이 아닌 입력은 프로그램보다 먼저(캡처 단계) 바꿈. 칸을 떠날 때(change·blur)도 한 번 더 바꿈.
+   쓰는 법: <head> 맨 앞 <script> 에 넣음 (다른 스크립트보다 먼저). 바꾸지 않을 칸에는 data-keepwide 를 붙임 */
+(function(){if(window.__wideAll)return;window.__wideAll=1;
+var RX=/[！-～　]/,RXG=/[！-～　]/g;
+function half(v){return String(v).replace(RXG,function(c){return c==='　'?' ':String.fromCharCode(c.charCodeAt(0)-0xFEE0)})}
+window.WIDE_HALF=half;
+function ok(e){if(!e||!(e.tagName==='INPUT'||e.tagName==='TEXTAREA'))return false;if(e._m||(e.dataset&&e.dataset.keepwide!=null))return false;var t=(e.type||'').toLowerCase();return e.tagName==='TEXTAREA'||/^(text|search|tel|number|email|url|password|)$/.test(t)}
+function fix(e){var o=e.value;if(!RX.test(o))return false;var p=null;try{p=e.selectionStart}catch(x){}var n=half(o);e.value=n;try{if(p!=null){var q=Math.max(0,p+n.length-o.length);e.setSelectionRange(q,q)}}catch(x){}return true}
+function tell(e){try{e.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText'}))}catch(x){try{e.dispatchEvent(new Event('input',{bubbles:true}))}catch(y){}}}
+window.addEventListener('compositionstart',function(ev){var e=ev.target;if(ok(e))e._waC=1},true);
+window.addEventListener('compositionend',function(ev){var e=ev.target;if(!ok(e))return;e._waC=0;
+  setTimeout(function(){if(e._waC)return;fix(e);tell(e)},0)},true);
+window.addEventListener('input',function(ev){var e=ev.target;if(!ok(e)||!ev.isTrusted)return;
+  if(ev.isComposing||e._waC||ev.inputType==='insertCompositionText'){ev.stopImmediatePropagation();return}
+  fix(e)},true);
+window.addEventListener('change',function(ev){var e=ev.target;if(ok(e)&&fix(e))tell(e)},true);
+window.addEventListener('blur',function(ev){var e=ev.target;if(ok(e)&&fix(e))tell(e)},true);
+})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1f3b57">
 <script>/* ver 0.36: 아이폰·아이패드에는 manifest 를 주지 않는다. manifest 가 있으면 [홈 화면에 추가]가 시작 주소("./")로 열어 출입증이 빠진다 */
@@ -112,7 +133,52 @@ label{display:block;font-size:14px;color:var(--sub);margin:10px 0 4px}
 .slot.ra .half,.slot.rb .half{padding-top:46px}
 .slot.ra .half .lv,.slot.rb .half .lv{font-size:16px;line-height:20px;width:20px;font-weight:900;color:#1b2733;top:5px}
 .slot.ra .half .em,.slot.rb .half .em{color:#4f5d6b;font-weight:800}
-</style></head>
+</style><script>/*UPDBLINK 공통 업데이트 깜빡임 (2026-12-14, 대표님 모든 프로그램)
+  새 판이 있는데 아직 바뀌지 않은 동안 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡입니다.
+  - 새 판을 찾으면 UPDBLINK.on(단추, '0.26', '까닭')  → 깜빡임 시작, 설명(title)에 새 판 번호와 까닭
+  - 새 판으로 바뀌었거나 최신판이면 UPDBLINK.off(단추)
+  - 받기·설치가 끝나 화면이 다시 열리면 새 코드에는 깜빡임이 없으므로 저절로 멈춥니다.
+  - 움직임 줄이기 설정을 켠 기기에서도 색은 바뀌어 보이게 합니다(깜빡임만 느리게).
+  쓰는 법: index.html의 <head> 안에 이 파일 내용을 <script>로 그대로 넣습니다(따로 받는 파일 없이). */
+(function(root){
+  if(root.UPDBLINK)return;
+  var CSS='@keyframes updBlinkK{0%,100%{background:#ffd54a;color:#1b1b1b;border-color:#e53935;box-shadow:0 0 0 0 rgba(229,57,53,0)}'+
+    '50%{background:#e53935;color:#fff;border-color:#ffd54a;box-shadow:0 0 0 5px rgba(229,57,53,.45)}}'+
+    '.upd-blink{animation:updBlinkK 1s ease-in-out infinite!important;position:relative;font-weight:700!important}'+
+    '.upd-blink::after{content:attr(data-ubv);position:absolute;top:-9px;right:-6px;background:#e53935;color:#fff;font-size:10px;line-height:1;'+
+    'padding:2px 4px;border-radius:8px;border:1px solid #fff;white-space:nowrap;pointer-events:none}'+
+    '@media (prefers-reduced-motion:reduce){.upd-blink{animation-duration:2s!important}}';
+  function css(){
+    if(document.getElementById('updBlinkCss'))return;
+    var s=document.createElement('style');s.id='updBlinkCss';s.textContent=CSS;
+    (document.head||document.documentElement).appendChild(s);
+  }
+  function el(b){return typeof b==='string'?document.getElementById(b):b}
+  var A={ver:'',why:''};
+  A.on=function(b,ver,why){
+    b=el(b);if(!b)return;css();
+    A.ver=String(ver||'');A.why=why||'';
+    if(!b.classList.contains('upd-blink')){
+      if(b.getAttribute('data-ub-title')===null)b.setAttribute('data-ub-title',b.getAttribute('title')||'');
+      b.classList.add('upd-blink');
+    }
+    b.setAttribute('data-ubv',A.ver?'새 판 '+A.ver:'새 판');
+    var t='새 판'+(A.ver?'('+A.ver+')':'')+'이 나왔습니다. '+(A.why||'저절로 받아 설치합니다. 지금 바로 바꾸려면 이 단추를 누르세요.')+' (기록은 그대로 남습니다)';
+    b.setAttribute('title',t);if(b.dataset&&'tip' in b.dataset)b.dataset.tip=t;
+  };
+  A.off=function(b){
+    b=el(b);if(!b)return;
+    b.classList.remove('upd-blink');b.removeAttribute('data-ubv');
+    var o=b.getAttribute('data-ub-title');if(o!==null){b.setAttribute('title',o);b.removeAttribute('data-ub-title')}
+    A.ver='';A.why='';
+  };
+  A.is=function(b){b=el(b);return !!(b&&b.classList.contains('upd-blink'))};
+  /* 버전 비교: '0.26' > '0.9' 처럼 점으로 나눈 숫자로 견줌 */
+  A.newer=function(a,b){var x=String(a).split('.'),y=String(b).split('.');
+    for(var i=0;i<Math.max(x.length,y.length);i++){var d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d>0}return false};
+  root.UPDBLINK=A;
+})(typeof window!=='undefined'?window:this);</script>
+</head>
 <body>
 <header>
   <div id="upd"><span id="updT"></span><br><button class="btn green" id="updGo" type="button">업데이트</button><button class="btn gray" id="updNo" type="button">나중에</button><div id="updUb"><i id="updB"></i></div></div>
@@ -362,7 +428,7 @@ root.ADMLOCK=A;
 </script>
 <script>
 'use strict';
-const VER='0.74';  // 0.73 (2026-12-11) 비밀번호 칸 넓은 글자(전각)·한글 자판 글자를 보통 글자로, 예전 비밀번호도 열림 · 0.74 잠금(관리자 확인) 창이 떠 있어도 저절로 업데이트, % 띠가 잠금 창 위에 보임
+const VER='0.76';  // 0.76 (2026-12-14) 새 판이 있으면 오른쪽 위 [⟳ 업데이트] 단추가 빨강·노랑으로 깜빡임 (받기·설치를 기다리는 동안, 저절로 바꾸기가 막혔을 때) · 0.75 (2026-12-11) 모든 칸(찾기·날짜·번호·메모) 넓은 글자(전각)를 보통 글자로, 한글 입력기 조합 중에는 칸을 고쳐 쓰지 않음 · 0.73 (2026-12-11) 비밀번호 칸 넓은 글자(전각)·한글 자판 글자를 보통 글자로, 예전 비밀번호도 열림 · 0.74 잠금(관리자 확인) 창이 떠 있어도 저절로 업데이트, % 띠가 잠금 창 위에 보임
 //  // 0.70·0.71·0.72 (2026-12-11 지침 51·52·53): [◀ 뒤로 되돌리기]·[앞으로 되돌리기 ▶] 짝, 누르기 전 미리 보기, 알림 연월일 시분초 //  // 0.69 (2026-12-10): 고친 이력 초까지, [↶ 직전 취소], [↶ 이 고침 전으로 되돌리기](그 뒤 고침까지 한꺼번에), [↷ 다시 하기] (지침 50) / 0.68: 비밀번호 창·설정 창 [👆 지문 추가] / 0.67: 비밀번호 칸 저장·자동 채움·복사 붙여넣기 막기, 관리자 기능은 들어갈 때마다 (지침 49)
 const ICON_V='045';
 const STANDALONE=(()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}})();
@@ -1174,11 +1240,14 @@ let updSkip='',updAt=0;
 function checkUpd(force){if(!force&&Date.now()-updAt<10*60000)return;updAt=Date.now();
   const base=window.PL_VERURL||(LIVE?location.origin+location.pathname.replace(/[^\/]*$/,''):OFFICIAL);
   fetch(base+'version.json?ts='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{
-    if(!j||!j.ver||verCmp(j.ver,VER)<=0||j.ver===updSkip)return;
+    if(!j||!j.ver||verCmp(j.ver,VER)<=0){if(j&&j.ver)UPDBLINK.off('bUpdNow');return}
+    /* 0.76 새 판이 있으면 [⟳ 업데이트] 깜빡임 ([나중에]를 눌렀어도 깜빡임은 남음) */
+    UPDBLINK.on('bUpdNow',j.ver);if(j.ver===updSkip)return;
     /* 0.42 묻지 않고 바로 업데이트 (적는 중이면 끝날 때까지 기다림, 같은 판은 한 세션에 두 번까지) */
     let tn=0;try{tn=parseInt(sessionStorage.getItem('pl_auto_'+j.ver)||'0',10)||0}catch(x){}
-    if(tn<2&&LIVE){const go=()=>{/* 2026-12-11 잠금 창 비밀번호 칸은 적는 중으로 보지 않음 */const a=(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.alk-bg')?null:document.activeElement);if((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||[...document.querySelectorAll('#sheet,#rep')].some(e=>e&&e.offsetParent!==null)){setTimeout(go,5000);return}
-      try{sessionStorage.setItem('pl_auto_'+j.ver,String(tn+1))}catch(x){}$('#upd').dataset.v=j.ver;const ie=instEv;instEv=null;$('#updGo').onclick();instEv=ie};go();return}
+    if(tn<2&&LIVE){const go=()=>{/* 2026-12-11 잠금 창 비밀번호 칸은 적는 중으로 보지 않음 */const a=(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('.alk-bg')?null:document.activeElement);if((a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||[...document.querySelectorAll('#sheet,#rep')].some(e=>e&&e.offsetParent!==null)){UPDBLINK.on('bUpdNow',j.ver,'적고 있는 것을 마치면 저절로 바뀝니다. 지금 바로 바꾸려면 이 단추를 누르세요.');setTimeout(go,5000);return}
+      try{sessionStorage.setItem('pl_auto_'+j.ver,String(tn+1))}catch(x){}UPDBLINK.on('bUpdNow',j.ver,'지금 받아서 설치하는 중입니다.');$('#upd').dataset.v=j.ver;const ie=instEv;instEv=null;$('#updGo').onclick();instEv=ie};go();return}
+    UPDBLINK.on('bUpdNow',j.ver,'저절로 바꾸기가 막혔습니다. 이 단추를 누르면 지금 바로 바꿉니다.');
     $('#updT').textContent='새 버전('+j.ver+')이 있습니다. 업데이트하시겠습니까?';$('#upd').style.display='block';$('#upd').dataset.v=j.ver}).catch(()=>{})}
 $('#updNo').onclick=()=>{updSkip=$('#upd').dataset.v||'';$('#upd').style.display='none'};
 $('#updGo').onclick=()=>{$('#updT').textContent='새 버전으로 바꾸는 중입니다. 기록은 그대로 남습니다.';
@@ -1190,7 +1259,7 @@ $('#updGo').onclick=()=>{$('#updT').textContent='새 버전으로 바꾸는 중�
   Promise.all(['./','index.html','manifest.json','sw.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>{})))
    .then(()=>navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{}):0)
    .then(go,go);setTimeout(go,6000)};
-checkUpd(true);
+checkUpd(true);setInterval(()=>checkUpd(),10*60000); /* 0.76: 10분마다 확인 → 새 판이면 단추 깜빡임 */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpd()});
 /* ver 0.46: 맨 위 [⟳ 업데이트] = 지금 바로 새 판 확인 → 있으면 ① 받기 N% → ② 설치 N%, 없으면 "최신판입니다" */
 let updNowRun=false;
@@ -1200,8 +1269,9 @@ $('#bUpdNow').onclick=()=>{if(updNowRun){toast('이미 새 판으로 바꾸는 �
   const base=window.PL_VERURL||(LIVE?location.origin+location.pathname.replace(/[^\/]*$/,''):OFFICIAL);
   fetch(base+'version.json?ts='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{back();
     if(!j||!j.ver){toast('새 판을 확인하지 못했습니다. 인터넷을 확인한 뒤 다시 눌러 주세요',7000);return}
-    if(verCmp(j.ver,VER)<=0){toast('지금 쓰는 ver '+VER+'가 최신판입니다',6000);return}
+    if(verCmp(j.ver,VER)<=0){UPDBLINK.off('bUpdNow');toast('지금 쓰는 ver '+VER+'가 최신판입니다',6000);return}
     if(!LIVE){location.href=OFFICIAL;return}
+    UPDBLINK.on('bUpdNow',j.ver,'지금 받아서 설치하는 중입니다.');
     updNowRun=true;const fs=['./','index.html','manifest.json','sw.js','version.json'];let n=0;
     updNowShow('① 새 판 '+j.ver+' 받는 중 0%',0);
     const fin=()=>{let q=0;const t=setInterval(()=>{q=Math.min(100,q+20);updNowShow('① 새 판 100% 받음 ✔ → ② 설치 중 '+q+'%',q);if(q>=100){clearInterval(t);location.reload()}},150)};
